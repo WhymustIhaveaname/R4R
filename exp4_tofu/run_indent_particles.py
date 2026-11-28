@@ -86,10 +86,10 @@ def reference(arm, depths=None):
 
 # ---- the scenes -------------------------------------------------------------------------------
 
-def ball_entity(gs, scene, radius, top):
+def ball_entity(gs, scene, radius, top, offset=(0.0, 0.0)):
     import tempfile
     path = tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False)
-    path.write(BALL_MJCF.format(z=float(top + radius), r=float(radius)))
+    path.write(BALL_MJCF.format(x=float(offset[0]), y=float(offset[1]), z=float(top + radius), r=float(radius)))
     path.close()
     ball = scene.add_entity(gs.morphs.MJCF(file=path.name, decimate=False),
                             material=gs.materials.Rigid(coup_softness=COUP_SOFTNESS))
@@ -152,7 +152,8 @@ class ParticleIndent:
 
 
 class MpmIndent(ParticleIndent):
-    def __init__(self, dx, h=None):
+    def __init__(self, dx, h=None, offset=(0.0, 0.0)):
+        """`offset` (m): the sphere's centre over the slab, from its top centre, a grid node."""
         init()
         import genesis as gs
         from genesis.utils.misc import qd_to_numpy
@@ -172,7 +173,7 @@ class MpmIndent(ParticleIndent):
         self.base = self.scene.add_entity(
             gs.morphs.Box(pos=(0.0, 0.0, float(-half[2] - 0.75 * dx)),
                           size=(float(ind.SIDES[0] + 4 * dx), float(ind.SIDES[1] + 4 * dx), dx / 2)), mat)
-        self.ball, self._xml = ball_entity(gs, self.scene, ind.RADIUS, TOP)
+        self.ball, self._xml = ball_entity(gs, self.scene, ind.RADIUS, TOP, offset)
         self.scene.build()
         self.info = self.scene.sim.mpm_solver.mpm_info
         self.stress_scale0 = float(qd_to_numpy(self.info.stress_scale))
@@ -218,7 +219,8 @@ class MpmIndent(ParticleIndent):
 
 
 class PbdIndent(ParticleIndent):
-    def __init__(self, dx, h):
+    def __init__(self, dx, h, offset=(0.0, 0.0)):
+        """`offset` (m): the sphere's centre over the slab, from its top centre, a vertex."""
         init()
         import genesis as gs
         from genesis.engine.mesh import Mesh
@@ -243,7 +245,7 @@ class PbdIndent(ParticleIndent):
                 gs.morphs.Box(pos=(0.0, 0.0, 0.0), size=tuple(float(s) for s in ind.SIDES)),
                 gs.materials.PBD.Elastic(rho=c.RHO, stretch_compliance=pl.nominal_compliance(dx)))
             # the geom of radius R - r_p: the particles stop on the sphere of radius R
-            self.ball, self._xml = ball_entity(gs, self.scene, ind.RADIUS - self.r_p, TOP + self.r_p)
+            self.ball, self._xml = ball_entity(gs, self.scene, ind.RADIUS - self.r_p, TOP + self.r_p, offset)
             self.scene.build()
         finally:
             Mesh.tetrahedralize = keep

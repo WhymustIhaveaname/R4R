@@ -261,7 +261,9 @@ class IpcIndent:
     sphere sets off.
     """
 
-    def __init__(self, dx, h, radius, E_ratio=1.0, d_hat=D_HAT, tol=None, subdivisions=BALL_SUBDIVISIONS):
+    def __init__(self, dx, h, radius, E_ratio=1.0, d_hat=D_HAT, tol=None, subdivisions=BALL_SUBDIVISIONS,
+                 offset=(0.0, 0.0)):
+        """`offset` (m): the sphere's centre over the slab, from its top centre, a vertex."""
         global _HOOK
         init()
         _patch()
@@ -275,6 +277,7 @@ class IpcIndent:
         from mujoco_sim import indent_xml
         from p1_static import Gradient
         self.h, self.radius = h, radius
+        self.offset = np.array([float(offset[0]), float(offset[1])])
         X, tets = p1.mesh_from_mujoco(dx, indent_xml(dx, "discrete", 1e-3, radius, (0.02, 1), (0.9, 0.95, 0.001, 0.5, 2)))
         tets = oriented(X, tets)
         enter, leave, box = grid_meshing(X, tets)
@@ -302,7 +305,7 @@ class IpcIndent:
             obj = tempfile.NamedTemporaryFile("w", suffix=".obj", delete=False).name
             trimesh.creation.icosphere(subdivisions=subdivisions, radius=radius).export(obj)
             path = tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False)
-            path.write(BALL_MESH_MJCF.format(obj=obj, z=float(self.top + radius)))
+            path.write(BALL_MESH_MJCF.format(obj=obj, x=float(offset[0]), y=float(offset[1]), z=float(self.top + radius)))
             path.close()
             self.ball = self.scene.add_entity(
                 gs.morphs.MJCF(file=path.name, decimate=False),
@@ -323,7 +326,7 @@ class IpcIndent:
         top = np.isclose(self.X0[:, 2], self.X0[:, 2].max())
         from p1_contact import top_triangles
         tris = top_triangles(self.X0, self.tets, top)
-        r = np.hypot(self.X0[:, 0], self.X0[:, 1])
+        r = np.hypot(self.X0[:, 0] - self.offset[0], self.X0[:, 1] - self.offset[1])
         self.tris = tris[(r[tris] < 0.02 + 2 * dx).any(1)]     # those the sphere can reach
         self.interior = np.flatnonzero(~top & ~np.isin(np.arange(len(X)), bottom))
         coupler = self.scene.sim.coupler
@@ -367,7 +370,7 @@ class IpcIndent:
                 x = self.slab.get_verts_pos().reshape(-1, 3).cpu().numpy()
                 g = self.gradient(x)
                 zc = self.sphere_z()
-                gap = self.gap(x, np.array([0.0, 0.0, zc]))
+                gap = self.gap(x, np.array([self.offset[0], self.offset[1], zc]))
                 pull = float(self.coupler._coupling_data.out_forces[0, 0, 2])
                 inner = float(np.abs(g.reshape(-1, 3)[self.interior]).max())
                 rec[n] = (g[self.bottom_z].sum(), pull, z0 - zc, gap, inner)

@@ -285,7 +285,7 @@ class GsPbdBlock:
 # The sphere is driven by resetting its position and velocity every step, but within a step the
 # coupler pushes it back with the slab's reaction: a 1000 kg/m^3 sphere recoils far enough to
 # lower the force by 20 % at 7 mm and 0.9 ms.  At 1e7 kg/m^3 it follows its schedule.
-BALL_MJCF = """<mujoco><worldbody><body name="ball" pos="0 0 {z}">
+BALL_MJCF = """<mujoco><worldbody><body name="ball" pos="{x} {y} {z}">
   <joint name="z" type="slide" axis="0 0 1"/>
   <geom type="sphere" size="{r}" density="1e7"/>
 </body></worldbody></mujoco>"""
@@ -295,7 +295,7 @@ BALL_MJCF = """<mujoco><worldbody><body name="ball" pos="0 0 {z}">
 # sphere, as deep as the first depth read.  The implicit arm's sphere is a mesh at four
 # subdivisions instead, 1 mm facets 0.014 mm inside.
 BALL_MESH_MJCF = """<mujoco><asset><mesh name="ball" file="{obj}"/></asset>
-<worldbody><body name="ball" pos="0 0 {z}">
+<worldbody><body name="ball" pos="{x} {y} {z}">
   <joint name="z" type="slide" axis="0 0 1"/>
   <geom type="mesh" mesh="ball" density="1e7"/>
 </body></worldbody></mujoco>"""
@@ -327,7 +327,9 @@ class GsIndent:
     implicit one linear corotated (not stable neo-Hookean, whose Hessian it lacks).
     """
 
-    def __init__(self, arm, dx, h, radius, E_ratio=1.0, hydroelastic_modulus=None, coup_softness=COUP_SOFTNESS):
+    def __init__(self, arm, dx, h, radius, E_ratio=1.0, hydroelastic_modulus=None, coup_softness=COUP_SOFTNESS,
+                 offset=(0.0, 0.0)):
+        """`offset` (m): the sphere's centre over the slab, from its top centre, a vertex."""
         init()
         import tempfile
 
@@ -375,9 +377,9 @@ class GsIndent:
                 import trimesh
                 obj = tempfile.NamedTemporaryFile("w", suffix=".obj", delete=False).name
                 trimesh.creation.icosphere(subdivisions=BALL_SUBDIVISIONS, radius=radius).export(obj)
-                path.write(BALL_MESH_MJCF.format(obj=obj, z=float(top + radius)))
+                path.write(BALL_MESH_MJCF.format(obj=obj, x=float(offset[0]), y=float(offset[1]), z=float(top + radius)))
             else:
-                path.write(BALL_MJCF.format(z=float(top + radius), r=float(radius)))
+                path.write(BALL_MJCF.format(x=float(offset[0]), y=float(offset[1]), z=float(top + radius), r=float(radius)))
             path.close()
             # Genesis decimates a collision mesh to 500 faces by default: 3 mm facets, 0.09 mm inside the sphere
             self.ball = self.scene.add_entity(gs.morphs.MJCF(file=path.name, decimate=False),
