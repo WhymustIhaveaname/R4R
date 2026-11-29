@@ -143,8 +143,8 @@ def figure(data):
              "offset from the slab's top centre (a vertex; for MPM a grid node) within one cell.\n"
              r"$F_\mathrm{ref}$ (N): the continuum's, in the arm's material (PBD: neo-Hookean).  "
              r"$\bar F$ (N): the mean over 32 centres at random, uniform over the cell, the same for every arm;"
-             "\ns.d.: their standard deviation.  5 mm cells to 7 mm, 2.5 mm cells to 2.5 mm; MPM's 2.5 mm cells are "
-             r"slower than 0.01x real time.  $h$: FEM explicit half its stability limit, implicit and IPC 1 ms, "
+             "\ns.d.: their standard deviation.  5 mm cells to 7 mm, 2.5 mm cells to 2.5 mm.  "
+             r"$h$: FEM explicit half its stability limit, implicit and IPC 1 ms, "
              r"MPM 0.02 $\Delta x$ (s/m), PBD 0.5 $h_{\max}$.",
              ha="center", fontsize=8.5, color=INK2)
     fig.tight_layout(rect=(0, 0.08, 1, 0.94))

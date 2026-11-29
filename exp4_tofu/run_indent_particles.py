@@ -89,10 +89,23 @@ def reference(arm, depths=None):
 
 # ---- the scenes -------------------------------------------------------------------------------
 
-def ball_entity(gs, scene, radius, top, offset=(0.0, 0.0)):
+# The sphere over the slab's top centre, free to slide in x and y as well: in one scene of many
+# environments, each sets its own offset every step, as every step resets the depth.
+BALL_XYZ_MJCF = """<mujoco><worldbody><body name="ball" pos="0 0 {z}">
+  <joint name="x" type="slide" axis="1 0 0"/>
+  <joint name="y" type="slide" axis="0 1 0"/>
+  <joint name="z" type="slide" axis="0 0 1"/>
+  <geom type="sphere" size="{r}" density="1e7"/>
+</body></worldbody></mujoco>"""
+
+
+def ball_entity(gs, scene, radius, top, offset=(0.0, 0.0), xy=False):
     import tempfile
     path = tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False)
-    path.write(BALL_MJCF.format(x=float(offset[0]), y=float(offset[1]), z=float(top + radius), r=float(radius)))
+    if xy:
+        path.write(BALL_XYZ_MJCF.format(z=float(top + radius), r=float(radius)))
+    else:
+        path.write(BALL_MJCF.format(x=float(offset[0]), y=float(offset[1]), z=float(top + radius), r=float(radius)))
     path.close()
     ball = scene.add_entity(gs.morphs.MJCF(file=path.name, decimate=False),
                             material=gs.materials.Rigid(coup_softness=COUP_SOFTNESS))
@@ -101,7 +114,8 @@ def ball_entity(gs, scene, radius, top, offset=(0.0, 0.0)):
 
 def ball_inertia(ball):
     """The sphere's inertia along z (kg), the z dof's (the last one's) entry of its mass matrix: its mass
-    plus the armature Genesis gives a link of a single slide or hinge dof (0.1 by default)."""
+    plus the armature Genesis gives a link of a single slide or hinge dof (0.1 by default), not the
+    sphere of BALL_XYZ_MJCF, whose link has three."""
     M = ball.get_mass_mat()
     M = np.asarray(M.cpu() if hasattr(M, "cpu") else M)
     return float(M.reshape(-1, M.shape[-1], M.shape[-1])[0, -1, -1])
@@ -163,8 +177,11 @@ class ParticleIndent:
 
 
 class MpmIndent(ParticleIndent):
-    def __init__(self, dx, h=None, offset=(0.0, 0.0)):
-        """`offset` (m): the sphere's centre over the slab, from its top centre, a grid node."""
+    def __init__(self, dx, h=None, offset=(0.0, 0.0), offsets=None):
+        """`offset` (m): the sphere's centre over the slab, from its top centre, a grid node.
+        `offsets` (m, (n, 2)): instead, one scene of n environments, a sphere at each offset, for
+        forces_batch: one GPU run for them all, where one environment leaves the GPU idle."""
+        self.offsets = None if offsets is None else np.asarray(offsets, dtype=float).reshape(-1, 2)
         init()
         import genesis as gs
         from genesis.utils.misc import qd_to_numpy
@@ -184,16 +201,17 @@ class MpmIndent(ParticleIndent):
         self.base = self.scene.add_entity(
             gs.morphs.Box(pos=(0.0, 0.0, float(-half[2] - 0.75 * dx)),
                           size=(float(ind.SIDES[0] + 4 * dx), float(ind.SIDES[1] + 4 * dx), dx / 2)), mat)
-        self.ball, self._xml = ball_entity(gs, self.scene, ind.RADIUS, TOP, offset)
-        self.scene.build()
+        self.ball, self._xml = ball_entity(gs, self.scene, ind.RADIUS, TOP, offset, xy=self.offsets is not None)
+        self.scene.build(n_envs=0 if self.offsets is None else len(self.offsets))
         self.info = self.scene.sim.mpm_solver.mpm_info
         self.stress_scale0 = float(qd_to_numpy(self.info.stress_scale))
         self.dev = self.slab.get_particles_pos().device
-        zs = self.base.get_particles_pos().reshape(-1, 3)[:, 2].cpu().numpy()
+        zs = self.base.get_particles_pos().reshape(-1, self.base.n_particles, 3)[0, :, 2].cpu().numpy()
         assert np.all((zs >= -half[2] - 1.5 * dx) & (zs < -half[2] - 0.5 * dx))
-        X = self.slab.get_particles_pos().reshape(-1, 3).cpu().numpy()
+        X = self.slab.get_particles_pos().reshape(-1, self.slab.n_particles, 3)[0].cpu().numpy()
         assert abs(X[:, 2].max() + p / 2 - TOP) < 1e-9 and abs(X[:, 2].min() - p / 2 + half[2]) < 1e-9
-        self.mass = float(self.ball.get_mass())
+        self.mass = float(np.asarray(self.ball.get_mass().cpu() if hasattr(self.ball.get_mass(), "cpu")
+                                     else self.ball.get_mass()).reshape(-1)[0])
         self.inertia = ball_inertia(self.ball)
         # the section: the particle layer just below mid-height; in equilibrium it carries the force
         zl = np.unique(np.round(X[:, 2], 12))
@@ -206,6 +224,30 @@ class MpmIndent(ParticleIndent):
 
     def hold(self):
         self.base.set_free(torch.zeros(self.base.n_particles, dtype=torch.bool, device=self.dev))
+
+    def forces_batch(self, depths):
+        """((depths, environments) force (N), wall s): forces(timed=False) for every offset at once."""
+        depth, reads = ind.schedule(self.h, np.asarray(depths))
+        read = set(np.concatenate(reads).tolist())
+        self.set_E(1.0)
+        self.scene.reset()
+        self.hold()
+        q = np.zeros((len(self.offsets), 3))
+        q[:, :2] = self.offsets
+        v = np.zeros_like(q)
+        v[:, 2] = -ind.RATE
+        F = np.zeros((len(depth), len(q)))
+        t0 = time.perf_counter()
+        for n, dep in enumerate(depth):
+            q[:, 2] = -dep
+            self.ball.set_dofs_position(q)
+            self.ball.set_dofs_velocity(v)
+            self.scene.step()
+            if n in read:
+                vz = self.ball.get_dofs_velocity()[:, 2].cpu().numpy()
+                F[n] = self.inertia * (vz + ind.RATE) / self.h
+        wall = time.perf_counter() - t0
+        return np.array([F[r].mean(0) for r in reads]), wall
 
     def set_E(self, E_ratio):
         """E is compiled into the kernels: E_ratio scales the stress per step (stress_scale), which
