@@ -163,7 +163,7 @@
 
 <p align="center"><img src="results/fig_indent_gs_mpm.png" alt="Genesis MPM, ball" width="440"></p>
 
-**Brookfield.** 做法同 Genesis FEM explicit, 只是每种豆腐的 $E$ 按 fixed corotated 反推, $F_{\mathrm{mesh}}$ 取 5 mm 网格的 run. 给 Genesis $E^\star$ (2.09 $E$), 五种豆腐的力比实测低 1.8% 到 3.0%; 给原始的 $E$, 低 52% 到 53%.
+**Brookfield.** 做法同 Genesis FEM explicit, 只是每种豆腐的 $E$ 按 fixed corotated 反推, $F_{\mathrm{mesh}}$ 取 5 mm 网格的 run. 给 Genesis $E^\star$ (2.09 $E$), 五种豆腐的力比实测低 1.7% 到 2.9%; 给原始的 $E$, 低 52% 到 53%.
 
 ### 2.9 Genesis PBD
 
@@ -179,7 +179,7 @@
 
 <p align="center"><img src="results/fig_indent_gs_pbd.png" alt="Genesis PBD, ball" width="440"></p>
 
-**Brookfield.** PBD 的力不和 1/compliance 成正比, 所以每种豆腐的 compliance 单独拟合, 让 5 mm 网格在 7 mm 处的力对上实测. compliance 为 0 时力最大, 且随 $1/h^2$ 变: $h = 0.5\,h_{\max}$ 时只有 2.55 N, 三种硬豆腐对不上; $h = 0.25\,h_{\max}$ (161 μs, 实时的 0.076 倍) 时是 10.2 N, 五种豆腐都对上, 相差 0.3% 以内. 这时 $E^\star$ 是每种豆腐的 $E$ 的 5.8 到 8.9 倍, 不是同一个倍数. 给原始的 $E$, 低 82% 到 85%.
+**Brookfield.** PBD 的力不和 1/compliance 成正比, 所以每种豆腐的 compliance 单独拟合, 让 5 mm 网格在 7 mm 处的力对上实测. compliance 为 0 时力最大, 且随 $1/h^2$ 变: $h = 0.5\,h_{\max}$ 时只有 2.56 N, 三种硬豆腐对不上; $h = 0.25\,h_{\max}$ (161 μs, 实时的 0.076 倍) 时是 10.2 N, 五种豆腐都对上, 相差 0.5% 以内. 这时 $E^\star$ 是每种豆腐的 $E$ 的 5.8 到 8.9 倍, 不是同一个倍数. 给原始的 $E$, 低 82% 到 85%.
 
 ## 3. 压点的位置
 
@@ -227,5 +227,6 @@
 - Genesis 默认把碰撞网格简化到 500 个面 (`decimate`, 由 `convexify` 隐含). 要加 `decimate=False`.
 - Genesis 的 PBD 体积约束, 修正量多乘了一次 $|\nabla C|^2$, 所以实际不起作用.
 - Genesis 1.5.0 在 CPU 上每个进程只用一个线程.
+- Genesis 默认给只有一个 slide 或 hinge dof 的 link 加 0.1 的 armature. 球只带竖直的 slide joint, 所以 z 向的惯量是质量加 0.1, 从速度变化读力要乘这个惯量, 不是质量. MPM 和 PBD 之前按质量读, 低了 0.12% 到 0.16%; 已有结果乘 (质量 + 0.1)/质量 修正, 没有重跑.
 - Genesis 的 IPC coupler 把 FEM 交给 libuipc 算: 材料固定是 libuipc 的 stable neo-Hookean, Genesis 的阻尼选项传不进去, 也不能固定顶点或设初速度.
 - IPC 的 Newton 容差默认 `velocity_tol` = 0.05 m/s, 对豆腐太松: 压球力差 40% 到 60%. 接触距离 `d_hat` 默认 1 cm, 不能用; 1e-5 m 仍留下 8 μm 的间隙, 压 0.25 mm 时力高 4%, 要 2e-6 m.

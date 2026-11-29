@@ -24,8 +24,11 @@ over its read window.  E = c.E0, nu = c.NU, rho = c.RHO.
           Brookfield with neo-Hookean).
 
 The force on the sphere is read from the sphere: every step its velocity is reset to the
-schedule's, so the coupler's push over the step changes it by F h / m (m its mass), and F = m
-(v_after - v_set) / h.  For MPM it is checked against an independent number, the vertical stress
+schedule's, so the coupler's push over the step changes it by F h / I, and F = I (v_after - v_set) / h.
+I is the z dof's entry of the sphere's mass matrix (ball_inertia): its mass m plus the armature
+Genesis gives a link of a single slide or hinge dof, 0.1 by default.  The runs before 2026-11-29 read
+F = m (v_after - v_set) / h, (m + 0.1) / m too low; their stored forces are corrected by that factor
+(armature_fix.py).  For MPM it is checked against an independent number, the vertical stress
 of the particles summed over a horizontal section of the slab (in equilibrium every section
 carries the sphere's force).
 
@@ -96,6 +99,14 @@ def ball_entity(gs, scene, radius, top, offset=(0.0, 0.0)):
     return ball, path.name
 
 
+def ball_inertia(ball):
+    """The sphere's inertia along z (kg), the z dof's (the last one's) entry of its mass matrix: its mass
+    plus the armature Genesis gives a link of a single slide or hinge dof (0.1 by default)."""
+    M = ball.get_mass_mat()
+    M = np.asarray(M.cpu() if hasattr(M, "cpu") else M)
+    return float(M.reshape(-1, M.shape[-1], M.shape[-1])[0, -1, -1])
+
+
 class ParticleIndent:
     """One press: build, then forces(depths) runs the schedule and reads the sphere."""
 
@@ -129,7 +140,7 @@ class ParticleIndent:
             self.scene.step()
             if n in read:
                 v = float(self.ball.get_dofs_velocity().reshape(-1)[0])
-                F[n] = self.mass * (v - v_set[0]) / self.h
+                F[n] = self.inertia * (v - v_set[0]) / self.h
                 if section:
                     Fs[n] = self.section_force()
                 if not np.isfinite(F[n]):
@@ -183,6 +194,7 @@ class MpmIndent(ParticleIndent):
         X = self.slab.get_particles_pos().reshape(-1, 3).cpu().numpy()
         assert abs(X[:, 2].max() + p / 2 - TOP) < 1e-9 and abs(X[:, 2].min() - p / 2 + half[2]) < 1e-9
         self.mass = float(self.ball.get_mass())
+        self.inertia = ball_inertia(self.ball)
         # the section: the particle layer just below mid-height; in equilibrium it carries the force
         zl = np.unique(np.round(X[:, 2], 12))
         self.layer = torch.as_tensor(np.flatnonzero(np.isclose(X[:, 2], zl[len(zl) // 2 - 1])), device=self.dev)
@@ -256,6 +268,7 @@ class PbdIndent(ParticleIndent):
         self.dev = self.slab.get_particles_pos().device
         self.bottom = np.flatnonzero(np.isclose(X[:, 2], X[:, 2].min()))
         self.mass = float(self.ball.get_mass())
+        self.inertia = ball_inertia(self.ball)
 
     def hold(self):
         self.slab.fix_particles(self.bottom)
@@ -299,7 +312,7 @@ def pbd_bottom_check(dx=0.005, depths=None, heavy=1e6):
         sim.scene.step()
         if n in read:
             v = float(sim.ball.get_dofs_velocity().reshape(-1)[0])
-            F[n] = sim.mass * (v - v_set[0]) / h
+            F[n] = sim.inertia * (v - v_set[0]) / h
             vb = sim.slab.get_particles_vel().reshape(-1, 3)[bottom_t]
             B[n] = -float(vb[:, 2].sum()) * M / h
     return {"dx": dx, "h": h, "heavy": heavy, "depths": depths.tolist(),
@@ -389,7 +402,8 @@ def run_press(arm, dx):
     ref = reference(arm)
     row = {"arm": arm, "dx": dx, "h": h, "contact": "legacy", "depths": ind.DEPTHS.tolist(), "speed": speed,
            "cut": cut, "step": info, "reference_model": MODEL[arm], "build_seconds": build_s,
-           "hardware": hardware(), "sphere_mass": sim.mass, "force_read": "sphere: m (v_after - v_set) / h"}
+           "hardware": hardware(), "sphere_mass": sim.mass, "sphere_inertia_z": sim.inertia,
+           "force_read": "sphere: I (v_after - v_set) / h, I = sphere_inertia_z"}
     if arm == "gs_pbd":
         row["depth_zero"] = ("geom radius R - particle_size/2, so the particles stop on a sphere of radius R; "
                              "depth 0: that sphere touching the top face")
@@ -415,7 +429,8 @@ def run_deep(arm):
     F, speed, cut, extra = sim.forces(ind.DEEP, timed=True, section=arm == "gs_mpm")
     ref = reference(arm, ind.DEEP)
     row = {"arm": arm, "dx": dx, "h": h, "contact": "legacy", "depths": ind.DEEP.tolist(), "speed": speed,
-           "cut": cut, "step": info, "reference_model": MODEL[arm], "hardware": hardware(), "sphere_mass": sim.mass}
+           "cut": cut, "step": info, "reference_model": MODEL[arm], "hardware": hardware(), "sphere_mass": sim.mass,
+           "sphere_inertia_z": sim.inertia}
     if not cut:
         row.update(force=F.tolist(), reference=ref.tolist(), relative_error=(F / ref - 1).tolist(), **extra)
     row["seconds"] = time.time() - t0
