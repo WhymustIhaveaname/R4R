@@ -1,0 +1,13 @@
+{
+ "kind": "unstructured",
+ "arm": "stretch",
+ "integrator": "discrete",
+ "n": 20,
+ "dx": 0.02,
+ "h": 0.01,
+ "mode": 1,
+ "omega0": 5.954675384545951,
+ "omega": 0.9921211295277802,
+ "zeta": 0.03295565891805005,
+ "speed": 17.319291656807195
+}

@@ -1,0 +1,20 @@
+{
+ "kind": "unstructured",
+ "arm": "bend",
+ "integrator": "Euler",
+ "n": 10,
+ "dx": 0.01,
+ "h": 0.0005,
+ "speed": 5.152602818009836,
+ "omega0": 2.0299723617433965,
+ "zeta0": 0.05,
+ "D_ratio": 1.0,
+ "zeta_star": 0.05,
+ "misfit": 14.142135623730951,
+ "nfev": 1,
+ "wall": 0.8015427589416504,
+ "nominal_omega": NaN,
+ "nominal_zeta": NaN,
+ "mode2_omega": 0.8942159751326512,
+ "mode2_zeta": 0.04530935497550918
+}

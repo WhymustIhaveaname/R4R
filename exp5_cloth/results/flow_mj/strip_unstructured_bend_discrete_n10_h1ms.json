@@ -1,0 +1,21 @@
+{
+ "kind": "unstructured",
+ "arm": "bend",
+ "integrator": "discrete",
+ "n": 10,
+ "dx": 0.01,
+ "h": 0.001,
+ "speed": 2.2203478110116883,
+ "omega0": 2.0299723617433965,
+ "zeta0": 0.05,
+ "D_ratio": 1.5404401090992716,
+ "zeta_star": 0.04902453445503155,
+ "misfit": 1.1752549174675873e-07,
+ "nfev": 17,
+ "wall": 122.782630443573,
+ "nominal_omega": 0.8057406203154094,
+ "nominal_zeta": 0.041028660008875284,
+ "mode2_omega": 0.8946028826797667,
+ "mode2_zeta": 0.0714143668027631,
+ "refit": "from theory, diff_step 1e-3"
+}

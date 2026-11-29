@@ -1,0 +1,20 @@
+{
+ "kind": "grid",
+ "arm": "bend",
+ "integrator": "Euler",
+ "n": 10,
+ "dx": 0.01,
+ "h": 0.0002,
+ "speed": 1.6844367556595587,
+ "omega0": 2.0299723617433965,
+ "zeta0": 0.05,
+ "D_ratio": 1.0,
+ "zeta_star": 0.05,
+ "misfit": 14.142135623730951,
+ "nfev": 1,
+ "wall": 1.8703930377960205,
+ "nominal_omega": NaN,
+ "nominal_zeta": NaN,
+ "mode2_omega": 0.7817999221223203,
+ "mode2_zeta": 0.04160422024345576
+}

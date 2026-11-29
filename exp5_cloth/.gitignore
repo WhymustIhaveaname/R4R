@@ -1,0 +1,5 @@
+results/**/*.log
+results/*.log
+results/shake_mj/*.npz
+results/genesis_pbd/*_parts/
+__pycache__/
