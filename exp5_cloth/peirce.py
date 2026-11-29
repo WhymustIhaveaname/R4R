@@ -53,7 +53,7 @@ def mesh(kind, n, l):
     return pts, tris, dx
 
 
-def chord(kind, n, D_ratio=1.0, arm="bend", h=1e-3, settle=3.0):
+def chord(kind, n, D_ratio=1.0, arm="both", h=1e-3, settle=3.0):
     lam = lam_41()
     c = (C.D0 / (C.RHO_A * C.G)) ** (1 / 3)
     l = lam * c
@@ -83,7 +83,7 @@ def chord(kind, n, D_ratio=1.0, arm="bend", h=1e-3, settle=3.0):
     return float(np.arctan2(-zt, xt)), speed, l
 
 
-def fit(kind, n, arm="bend"):
+def fit(kind, n, arm="both"):
     """D*/D for which the mesh's chord angle is 41.5 deg."""
     f = lambda lr: chord(kind, n, np.exp(lr), arm)[0] - CHORD
     a, b = -1.0, 1.5
