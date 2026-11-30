@@ -8,7 +8,8 @@ the stored forces are exactly (m + 0.1) / m too low.  This multiplies them by th
 file's own sphere (PBD's geom radius R - particle_size / 2 depends on dx), recomputes the errors
 from the corrected forces, and leaves the independent numbers alone: MPM's section force, PBD's
 bottom reaction, and the E* each Brookfield run was made at.  Each file gets "armature_corrected":
-the factor, and a file that has it is skipped.
+the factor, and a file that has it is skipped, as is one read with I (it says so in "force_read",
+or is a batch of run_indent_position, whose sphere has no armature).
 
   python armature_fix.py
 """
@@ -33,7 +34,7 @@ def scaled(F, k):
 
 def fix(path, edit, m):
     d = json.loads(path.read_text())
-    if "armature_corrected" in d:
+    if "armature_corrected" in d or "force_read" in d:       # corrected, or read with I
         return False
     k = (m + ARMATURE) / m
     edit(d, k)
@@ -117,7 +118,9 @@ def main():
     jobs += [(p, pbd_part, mass("gs_pbd", 0.005)) for p in sorted((R / "brookfield_gs_pbd_parts").glob("*.json"))]
     for arm in ("gs_mpm", "gs_pbd"):
         for p in sorted((R / "indent_position").glob(f"{arm}_*.json")):
-            jobs.append((p, position, mass(arm, json.loads(p.read_text())["dx"])))
+            r = json.loads(p.read_text())
+            if "batch" not in r:         # a batch's sphere slides along x, y, z: no armature, read right
+                jobs.append((p, position, mass(arm, r["dx"])))
     jobs.append((R / "indent_pbd_read_check_5mm.json", read_check, mass("gs_pbd", 0.005)))
     done = [p.relative_to(R) for p, edit, m in jobs if fix(p, edit, m)]
     print(f"corrected {len(done)} of {len(jobs)} files")

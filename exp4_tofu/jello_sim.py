@@ -4,7 +4,7 @@ The Jello cube of video_modes.py, 4.9 x 4.7 x 4.5 cm on a fixed base, is put in 
 10 cells a side and the discrete integrator.  Its material comes from the video alone: the
 lowest sway at f = 8.01 Hz with zeta = 0.015 (the top-front pluck), and the continuum's sway
 constant C (jello_model.py, Richardson over two meshes), give E / rho = (f / C)^2; rho = 1080
-kg/m^3 is a Jell-O's.  MuJoCo is then run twice:
+kg/m^3 is a Jell-O's.  MuJoCo is then run twice at each step h (0.25, 1 and 2 ms):
 
   nominal        E and beta = 2 zeta / w, as the material is
   renormalized   E* = E S T(h), beta* (theory.py's backward Euler), with S = (C / C_P1)^2 from
@@ -87,8 +87,8 @@ def measure_at(t, q, w0):
     return float(wn), float(s / wn)
 
 
-def run(E, beta, h, X, shape, duration=1.5, series=False):
-    """(f_n Hz, zeta) of MuJoCo's cube started in its P1 sway; with series, also (t, q)."""
+def run(E, beta, h, X, shape, duration=1.5):
+    """(f_n Hz, zeta) of MuJoCo's cube started in its P1 sway."""
     m = mujoco.MjModel.from_xml_string(xml(E, beta, h))
     d = mujoco.MjData(m)
     vb = m.flex_vertbodyid
@@ -105,8 +105,6 @@ def run(E, beta, h, X, shape, duration=1.5, series=False):
         mujoco.mj_step(m, d)
         q[j] = np.sum(w * (d.qpos[qadr] - m.qpos0[qadr]))
     wn, z = measure_at(steps * h, q, 2 * np.pi * F_VIDEO)
-    if series:
-        return wn / (2 * np.pi), z, steps * h, q
     return wn / (2 * np.pi), z
 
 

@@ -97,6 +97,9 @@ def save(arm, dx, h, name, ox, oy, D, F, seconds, **extra):
     row = {"arm": arm, "dx": dx, "h": h, "name": name, "offset_cells": [ox, oy],
            "offset_m": [ox * dx, oy * dx], "depths": D.tolist(), "force": np.asarray(F).tolist(),
            "seconds": seconds, "node": os.uname().nodename, "slurm_job": os.environ.get("SLURM_JOB_ID"), **extra}
+    if arm in ("gs_mpm", "gs_pbd"):
+        import run_indent_particles as rp
+        row["force_read"] = rp.FORCE_READ
     os.listdir(OUT.parent)     # an NFS client may cache that the directory is missing
     OUT.mkdir(parents=True, exist_ok=True)
     path(arm, dx, name).write_text(json.dumps(row, indent=1))

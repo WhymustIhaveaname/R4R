@@ -125,14 +125,6 @@ def first_order_equal_mass():
     return kappa
 
 
-if __name__ == "__main__":
-    print(f"first-order slope, equal masses: d(E*/E)/d(dx) = {first_order_equal_mass():.3f} per m")
-    for dx in (0.01, 0.005, 0.01 / 3, 0.0025, 0.002):
-        out = [spatial_prediction(dx, kind) for kind in ("equal", "volume")]
-        print(f"dx {dx * 1e3:5.2f} mm   E*/E equal masses {out[0][0]:.5f} (overlap {out[0][1]:.3f})"
-              f"   volume masses {out[1][0]:.5f} (overlap {out[1][1]:.3f})")
-
-
 def mode_vector(dx, kind):
     """The scheme's own version of the mode, at MuJoCo's vertices, cached on disk.
 
@@ -157,3 +149,11 @@ def mode_vector(dx, kind):
     c.CACHE.mkdir(parents=True, exist_ok=True)
     np.save(path, v.reshape(-1, 3))
     return v.reshape(-1, 3)
+
+
+if __name__ == "__main__":
+    print(f"first-order slope, equal masses: d(E*/E)/d(dx) = {first_order_equal_mass():.3f} per m")
+    for dx in (0.01, 0.005, 0.01 / 3, 0.0025, 0.002):
+        out = [spatial_prediction(dx, kind) for kind in ("equal", "volume")]
+        print(f"dx {dx * 1e3:5.2f} mm   E*/E equal masses {out[0][0]:.5f} (overlap {out[0][1]:.3f})"
+              f"   volume masses {out[1][0]:.5f} (overlap {out[1][1]:.3f})")

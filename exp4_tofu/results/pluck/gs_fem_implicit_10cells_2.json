@@ -1,0 +1,6 @@
+{
+ "method": "gs_fem_implicit",
+ "cells": 10,
+ "k": 2,
+ "failed": "GenesisException: NaN detected in FEM states. Try reducing the time step size or adjusting simulation parameters."
+}

@@ -27,10 +27,10 @@ from figures import INK, INK2, clear_legends, style, use_house_style  # noqa: E4
 
 # 10 mm cells are left out: one cell is wider than the whole contact (radius 1.8 to 5.6 mm)
 DX_COLOR = {5.0: "#5598e7", 3.333: "#2a78d6", 2.5: "#1c5cab", 2.0: "#104281"}
-H = 1e-3   # s, the one step drawn, but for Genesis's explicit FEM
+H = 1e-3   # s, the step drawn, where it was run (one_step)
 
 
-def static(dx, model="stvk", kind="surface"):
+def static(dx, model, kind):
     path = c.CACHE / f"p1_static_{model}_{kind}_{ind.RADIUS * 1e3:.1f}mm_{dx:.6f}.npy"
     return np.load(path) if path.exists() else None
 
@@ -98,9 +98,9 @@ def force_panel(ax, rows, contact, ref, title, model, kind, deep=None):
     return drawn
 
 
-def legend_entries(ax, drawn=None, statics=True):
+def legend_entries(ax, drawn, statics=True):
     for dx_mm, color in DX_COLOR.items():
-        if drawn is not None and dx_mm not in drawn:
+        if dx_mm not in drawn:
             continue
         ax.plot([], [], "o", ms=6, color=color, label=rf"$\Delta x$ = {dx_mm:g} mm")
     if statics:

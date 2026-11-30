@@ -2,8 +2,8 @@
 
 The 6 x 5 x 4 cm block of common.py floats free, as in mujoco_sim.py, but its displacement is
 interpolated from one cell's nodes: 8 for trilinear, 27 for quadratic (cellcount 1 1 1; the
-11 x 13 x 9 vertices at 5 mm only carry the interpolated surface).  There is no cell size to
-refine, so the spatial factor S is one number per variant, from MuJoCo itself: its mass matrix
+13 x 11 x 9 vertices at 5 mm only carry the interpolated surface).  The cell count stays 1 here,
+so the spatial factor S is one number per variant, from MuJoCo itself: its mass matrix
 and the tangent of its elastic force at rest (jello_mujoco_variants.linearize) give the model's
 modes at E0; the mode is the one whose interpolated field, read at the vertices, overlaps most
 with the continuum's (common.MODE, 14.36 Hz), and S = (omega0 / omega_model)^2.
@@ -52,8 +52,8 @@ def model_xml(variant, integrator, h):
 def spatial(variant):
     """The model's modes at E0: S, the chosen mode's overlap with the continuum's, the overlap of
     the best field the dofs can make, the node vector (scaled so that its field's projection on
-    the continuum's shape at the vertices is that shape), the masses, w_max, and every mode's
-    (f, overlap)."""
+    the continuum's shape at the vertices is that shape), the mass matrix M, w_max, every mode's
+    (f, overlap), and the nodes' rest positions."""
     m = mujoco.MjModel.from_xml_string(model_xml(variant, "Euler", 1e-3))
     M, K = linearize(m, eps=1e-9)
     w2, V = eigh(K, M)

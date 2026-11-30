@@ -69,20 +69,20 @@ def matrix_pencil(y, dt, order, L=None):
     L = L or T // 3
     blocks = [np.stack([row[i:i + L + 1] for i in range(T - L)]) for row in y]
     Y = np.concatenate(blocks, 0)                        # (components * (T - L)) x (L + 1)
-    U, S, Vt = np.linalg.svd(Y, full_matrices=False)
+    Vt = np.linalg.svd(Y, full_matrices=False)[2]
     V = Vt[:order].conj().T
     z = np.linalg.eigvals(np.linalg.pinv(V[:-1]) @ V[1:])
     s = np.log(z) / dt
-    return -s.real, s.imag, S
+    return -s.real, s.imag
 
 
 def modes(motion_xy, dt, start, components=8, order=24, fmax=60.0):
     """(f_n Hz, zeta, weight) of the free decay from `start`, the strongest first."""
     y = motion_xy[:, start:]
     y = y - y.mean(1, keepdims=True)
-    U, S, Vt = np.linalg.svd(y, full_matrices=False)
+    _, S, Vt = np.linalg.svd(y, full_matrices=False)
     comps = (S[:components, None] * Vt[:components])
-    decay, wd, _ = matrix_pencil(comps[:, ::2], 2 * dt, order)   # 500 Hz is ample below 60 Hz
+    decay, wd = matrix_pencil(comps[:, ::2], 2 * dt, order)   # 500 Hz is ample below 60 Hz
     keep = (wd > 0) & (wd / (2 * np.pi) < fmax) & (decay > 0)
     wn = np.hypot(decay[keep], wd[keep])
     zeta = decay[keep] / wn

@@ -23,7 +23,10 @@ eigenvalue mu has per step lambda^2 - 2 p lambda + p = 0, p = (1 - c mu)^n_s: |l
 arg lambda = arccos(sqrt p).  Its frequency and damping follow; E* is the compliance that gives the
 continuum's frequency, and none does once p at alpha = 0 is not low enough.
 
-  python pbd_linear.py
+  python pbd_linear.py              # h_max on each cell size
+  python pbd_linear.py --count      # the number of runs
+  python pbd_linear.py --task i     # one run, a Slurm array index
+  python pbd_linear.py --merge      # the runs into results/pbd.json
 """
 
 import numpy as np
@@ -227,13 +230,3 @@ if __name__ == "__main__":
     else:
         for dx in DXS:
             print(f"dx {dx * 1e3:.2f} mm: h_max {h_max(dx) * 1e3:.4f} ms")
-if False:
-    for dx in (0.01, 0.005, 0.01 / 3, 0.0025, 0.002):
-        mu, _, X = lowest_elastic(dx)
-        m = c.RHO * np.prod(c.SIDES) / len(X)
-        line = []
-        for h in (5e-5, 1e-4, 2e-4, 5e-4, 1e-3):
-            E, z = e_star(dx, h, mu=mu, m=m)
-            top = mode(mu, 0.0, h, m)
-            line.append(f"h {h * 1e3:.2f} ms: E*/E {E:9.4g} zeta {z:.4f} (max f {top[0] / 2 / np.pi if top else 0:.1f} Hz)")
-        print(f"dx {dx * 1e3:.2f} mm, mu {mu:.4g}, m {m:.3g} kg:\n   " + "\n   ".join(line), flush=True)

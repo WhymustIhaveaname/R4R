@@ -26,8 +26,6 @@ def stiffness_damped(update):
 SCHEMES = {
     "MuJoCo Euler: symplectic Euler, damping explicit": stiffness_damped(
         lambda W, B, D: [sp.Eq(vn, v + h * (-W**2 * x - D * v)), sp.Eq(xn, x + h * vn)]),
-    "symplectic Euler, damping implicit": stiffness_damped(
-        lambda W, B, D: [sp.Eq(vn, v + h * (-W**2 * x - D * vn)), sp.Eq(xn, x + h * vn)]),
     "MuJoCo discrete, Genesis implicit FEM: backward Euler": stiffness_damped(
         lambda W, B, D: [sp.Eq(vn, v + h * (-W**2 * xn - D * vn)), sp.Eq(xn, x + h * vn)]),
     "Genesis explicit FEM: symplectic Euler, then v <- exp(-c h) v": (

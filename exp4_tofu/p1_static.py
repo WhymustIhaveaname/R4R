@@ -9,8 +9,8 @@ Lagrangian.  Each tetrahedron's Hessian is twelve forward derivatives of its gra
 
 The contact is that of the engine:
 
-  "surface"  MuJoCo: the sphere collides with the elements, so the whole piecewise-linear top
-             surface stays out of it; held at a lattice of points on each top triangle
+  "surface"  MuJoCo's element collision, and IPC's barrier: the whole piecewise-linear top
+             surface stays out of the sphere; held at a lattice of points on each top triangle
   "vertex"   Genesis's legacy coupler: the top vertices alone stay out
   "winkler"  Genesis's SAP: the whole surface, through a compliant layer (WINKLER)
 """
@@ -104,7 +104,7 @@ class P1Static:
             v = np.flatnonzero(top & (r < reach))
             self.Wc = csr_matrix((np.ones(len(v)), (np.arange(len(v)), v)), shape=(len(v), len(X)))
         else:
-            tris = top_triangles(X, tets, top)
+            tris = top_triangles(tets, top)
             tris = tris[(r[tris] < reach + 1.5 * dx).all(1)]
             bary = lattice(points_per_edge)
             rows = np.repeat(np.arange(len(tris) * len(bary)), 3)
@@ -165,7 +165,6 @@ class P1Static:
         n = 3 * len(self.X)
         act = np.flatnonzero(on | (self.mult > 0))
         Wa = self.Wc[act].tocoo()
-        blocks = []
         rows, cols, vals = [], [], []
         for a in range(3):
             for b in range(3):
@@ -173,7 +172,6 @@ class P1Static:
                 rows.append(3 * Wab.row + a)
                 cols.append(3 * Wab.col + b)
                 vals.append(Wab.data)
-        del blocks
         H = coo_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(n, n)).tocsr()
         return energy, g, H, p, nrm, phi
 

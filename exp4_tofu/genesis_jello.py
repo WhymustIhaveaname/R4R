@@ -55,8 +55,8 @@ MPM_DX, MPM_P = 0.005, 0.0025
 OUT = c.RESULTS
 
 
-def out_path(arm, ext="json"):
-    return OUT / f"jello_{arm}.{ext}"
+def out_path(arm):
+    return OUT / f"jello_{arm}.json"
 
 
 def material():
@@ -508,17 +508,16 @@ def _pbd_mode(mu, h, n_s=pl.N_STRETCH):
     return wn, s / wn
 
 
-def pbd_theory(h=None):
+def pbd_theory():
     from scipy.optimize import brentq
     C, E = material()
     net = pbd_network()
     mu0 = pbd_lowest(net, 0.0)[0]
     p0 = (1 - mu0) ** pl.N_STRETCH
     h_max = np.hypot(np.arccos(np.sqrt(p0)), np.log(p0) / 2) / W
-    if h is None:
-        h = brentq(lambda lh: pbd_e_star(net, np.exp(lh))[2] - ZETA_VIDEO,
-                   np.log(0.05 * h_max), np.log(0.999 * h_max), xtol=1e-10)
-        h = float(f"{np.exp(h):.4g}")
+    h = brentq(lambda lh: pbd_e_star(net, np.exp(lh))[2] - ZETA_VIDEO,
+               np.log(0.05 * h_max), np.log(0.999 * h_max), xtol=1e-10)
+    h = float(f"{np.exp(h):.4g}")
     r, wn, z, shape = pbd_e_star(net, h)
     a = net[5] / (E * pbd_dx() * h**2)
     out0 = _pbd_mode(pbd_lowest(net, a)[0], h)
@@ -611,7 +610,6 @@ def main(arm, theory_only=False, duration=DURATION):
     else:
         sim = JelloPbd(h, E, extra)
     th["build_seconds"] = time.time() - t0
-    series = {}
     for name, (Er, damp) in {"nominal": (1.0, th["damping_nominal"]),
                              "renormalized": (th["E_ratio"], th["damping_renormalized"])}.items():
         t0 = time.time()
@@ -619,13 +617,10 @@ def main(arm, theory_only=False, duration=DURATION):
         f, z = fit_sway(t, q) if np.all(np.isfinite(q)) else (np.nan, np.nan)
         th[name] = {"f": f, "zeta": z, "seconds": time.time() - t0, "base_max_displacement": base,
                     "steps": len(t), "q_max": float(np.nanmax(np.abs(q)))}
-        series[name] = q
-        series["t"] = t
         print(f"{arm} {name}: f {f:.4f} Hz ({f / F_VIDEO - 1:+.2%}), zeta {z:.5f}"
               f"  ({time.time() - t0:.0f} s, base moved {base:.2e} m)", flush=True)
     th["total_seconds"] = time.time() - t_start
     out_path(arm).write_text(json.dumps(th, indent=1))
-    np.savez(out_path(arm, "npz"), **series)
     print("wrote", out_path(arm), flush=True)
 
 

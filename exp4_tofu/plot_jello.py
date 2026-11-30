@@ -55,8 +55,8 @@ def main(root):
     w = 2 * np.pi * js.F_VIDEO
     T, beta_star = js.backward_euler(w, js.ZETA_VIDEO, H)
     dur = t[-1] + 0.01
-    f0, z0, t0, q0 = js.run(E, 2 * js.ZETA_VIDEO / w, H, X, shape, dur, series=True)
-    f1, z1, t1, q1 = js.run(E * S * T, beta_star, H, X, shape, dur, series=True)
+    f0, z0 = js.run(E, 2 * js.ZETA_VIDEO / w, H, X, shape, dur)
+    f1, z1 = js.run(E * S * T, beta_star, H, X, shape, dur)
 
     fig, ax = plt.subplots(figsize=(10, 4.2))
     style(ax)

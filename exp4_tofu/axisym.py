@@ -1,11 +1,10 @@
-"""The reference for indentation: a rigid frictionless sphere pressed into an elastic cylinder.
+"""A rigid frictionless sphere pressed into an elastic cylinder, linearized: graded(), the mesh of
+axisym_nl.py (the reference), and Layer, the small-strain limit axisym_nl.py checks itself against.
 
 Linear elasticity, axisymmetric, on a tensor grid that is fine under the contact and coarse
 far from it, each cell cut into two linear triangles.  The bottom face is bonded.  The contact
 is Signorini's: a top node either touches the sphere, with a compressive reaction, or stays
 below it.  An active-set iteration finds which, and the force is the sum of the reactions.
-This converges far below the engines' errors as the grid is refined, and it does not rely on
-Hertz's half-space: the layer's finite thickness is in it.
 """
 
 import numpy as np
@@ -103,33 +102,3 @@ class Layer:
         force = -rz[active].sum()
         a = rt[active].max() if active.any() else 0.0
         return float(force), float(a)
-
-
-def hertz(E, nu, R, delta):
-    return 4 / 3 * E / (1 - nu * nu) * np.sqrt(R) * delta ** 1.5
-
-
-def dimitriadis_bonded(E, nu, R, delta, H):
-    """Hertz with the correction for a layer bonded to a rigid base (Dimitriadis et al. 2002)."""
-    chi = np.sqrt(R * delta) / H
-    a0 = -(1.2876 - 1.4678 * nu + 1.3442 * nu**2) / (1 - nu)
-    b0 = (0.6387 - 1.0277 * nu + 1.5164 * nu**2) / (1 - nu)
-    p = np.pi
-    s = (1 - 2 * a0 / p * chi + 4 * a0**2 / p**2 * chi**2
-         - 8 / p**3 * (a0**3 + 4 * p**2 / 15 * b0) * chi**3
-         + 16 * a0 / p**4 * (a0**3 + 3 * p**2 / 5 * b0) * chi**4)
-    return hertz(E, nu, R, delta) * s
-
-
-if __name__ == "__main__":
-    E, R = 1.13e4, 0.01
-    for nu in (0.45, 0.3):
-        for H, Rc in ((0.20, 0.20), (0.04, 0.027)):
-            for fine in (2e-4, 1e-4, 5e-5):
-                lay = Layer(Rc, H, E, nu, fine, 0.008)
-                for delta in (0.5e-3, 1e-3):
-                    F, a = lay.indent(R, delta)
-                    print(f"nu {nu} H {H*100:.0f} cm  fine {fine*1e3:.2f} mm  nodes {len(lay.X)}  delta {delta*1e3:.1f} mm:"
-                          f"  F {F*1e3:.4f} mN  / Hertz {F / hertz(E, nu, R, delta):.4f}"
-                          f"  / Dimitriadis {F / dimitriadis_bonded(E, nu, R, delta, H):.4f}"
-                          f"  a {a*1e3:.2f} mm (Hertz {np.sqrt(R*delta)*1e3:.2f})", flush=True)

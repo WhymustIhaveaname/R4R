@@ -31,7 +31,7 @@ RHO = 1000.0     # kg / m^3
 ZETA0 = 0.10     # damping ratio of the mode, as Pattison's silken tofu at 14 Hz
 MODE = 6         # the lowest elastic mode, after the six rigid ones: u_z ~ x y, 14.36 Hz
 U_AMP = 5e-5     # m, peak displacement: 0.1 % strain, so every material law is linear
-WINDOW = 0.3     # s, four periods; the fit and the residual both use it
+WINDOW = 0.3     # s, four periods of the mode, sampled for the fit
 RITZ_ORDER = 12
 OBS_SPACING = 0.01  # the 1 cm lattice, on which U_AMP is the peak
 N_TIME_SAMPLES = 600
@@ -60,7 +60,7 @@ def omega0():
 
 
 def lattice(spacing):
-    """Grid points of the block with the given spacing, x fastest last (matches MuJoCo's grid)."""
+    """Grid points of the block with the given spacing, z fastest, x slowest (as MuJoCo's grid)."""
     axes = [np.linspace(-a, a, int(round(2 * a / spacing)) + 1) for a in HALF]
     return np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, 3)
 
@@ -125,12 +125,6 @@ def unstable(rest):
     k = max(1, len(rest) // 4)
     last = np.max(rest[-k:])
     return not np.isfinite(last) or last > 2 * np.max(rest[:k])
-
-
-def truth_q(t):
-    w, z = omega0(), ZETA0
-    wd = w * np.sqrt(1 - z * z)
-    return amplitude() * np.exp(-z * w * t) * np.sin(wd * t) / wd
 
 
 def measure(t, q):

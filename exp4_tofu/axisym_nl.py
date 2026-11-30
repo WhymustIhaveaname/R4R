@@ -11,6 +11,8 @@ its own material:
   "neohookean"  Genesis's stable neo-Hookean (explicit only: its implicit solver has no Hessian)
   "linear"      Genesis's linear, small-strain elasticity in the deformation gradient
 
+and Genesis's MPM's fixed corotated, which run_indent_particles.register_fixed_corotated adds.
+
 The cylinder is meshed as in axisym.py.  Each triangle's in-plane deformation gradient is
 constant, and its hoop stretch is its centroid's r over the centroid's reference r.  Newton's
 method with a line search minimizes the energy, with each triangle's Hessian from torch's

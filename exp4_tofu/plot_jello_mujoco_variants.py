@@ -6,7 +6,7 @@ fig_flow_mj_trilinear_quadratic:  the tofu block's free vibration in the two int
     (flow_mujoco_variants.py, results/flow_mj_interp.json): E* and zeta* against h, and the
     spatial factor S of each variant from its linearization.
 
-  python plot_jello_mujoco_variants.py /data/datasets/vvt_jello_cube
+  python plot_jello_mujoco_variants.py /data/datasets/vvt_jello_cube [VARIANT ...]
 """
 
 import json
@@ -38,7 +38,7 @@ def jello_figure(variant, t, q):
     s = jv.Setup(variant)
     h = jv.H_FIGURE[variant]
     dur = t[-1] + 0.01
-    (f0, z0, _, _), (f1, z1, _, _), T, beta_star = s.pair(h, dur, series=True)
+    (f0, z0), (f1, z1), T, beta_star = s.pair(h, dur)
 
     fig, ax = plt.subplots(figsize=(10, 4.2))
     style(ax)
@@ -71,7 +71,7 @@ def jello_figure(variant, t, q):
                  f"(the best field of the {n} nodes by {s.span_overlap:.3f}).\n"
                  f"At $E^\\star$ their twist is at {ft:.1f} Hz, the continuum's at {fc:.1f} Hz.")
     fig.text(0.5, 0.01, first + "\n" + second + third, ha="center", fontsize=8.5, color=INK2)
-    fig.tight_layout(rect=(0, 0.08 if not third else 0.14, 1, 1))
+    fig.tight_layout(rect=(0, 0.14, 1, 1))
     clear_legends(fig)
     for e in ("png", "pdf"):
         fig.savefig(c.RESULTS / f"fig_jello_mj_{variant}.{e}", dpi=200)

@@ -94,7 +94,6 @@ def on_faces(P, clicks, pts):
 
 # ------------------------------------------------------------------------------------- the video
 def mean_frame(path, every=8):
-    W, Hh = 278, 288
     out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0",
                           str(path)], capture_output=True, text=True, check=True).stdout.strip().split(",")
     W, Hh = int(out[0]), int(out[1])
@@ -211,7 +210,7 @@ def main(root):
     # the runs: each sway's frequency and damping from MuJoCo, its amplitude and phase from the video
     C = js.continuum_constant()
     E = js.RHO * (js.F_VIDEO / C) ** 2
-    C_mj, X0, _ = js.mujoco_sway_constant()
+    C_mj = js.mujoco_sway_constant()[0]
     S = (C / C_mj) ** 2
     w = 2 * np.pi * js.F_VIDEO
     T, beta_star = js.backward_euler(w, js.ZETA_VIDEO, H)

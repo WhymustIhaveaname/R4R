@@ -12,7 +12,7 @@
 | 数值实验 | 对应的真实数据 |
 |---|---|
 | **自由振动**: 6×5×4 cm 的块, 无重力, 无接触, 以连续体最低弹性模态 (14.4 Hz) 的速度场起振. | **Jello 视频**: Visual Vibration Tomography (Feng et al., CVPR 2022) 用 4000 fps 拍了一个 Jello 方块的晃动. |
-| **压球**: 半径 12.7 mm 的刚性球以 2 mm/s 压进 10×10×4 cm 的板, 板底固定, 深 0.25 到 2.5 mm; Genesis 的 5 mm 网格压到 7 mm. | **Brookfield**: 仪器厂商 Brookfield 用同样的球, 同样的速度, 把五种市售豆腐压到 7 mm, 给出了峰值力. |
+| **压球**: 半径 12.7 mm 的刚性球以 2 mm/s 压进 10×10×4 cm 的板, 板底固定, 深 0.25 到 2.5 mm. | **Brookfield**: 仪器厂商 Brookfield 用同样的球, 同样的速度, 把五种市售豆腐压到 7 mm, 给出了峰值力. |
 
 ## 1. 模拟方法
 
@@ -20,8 +20,8 @@
 |---|---|---|---|---|---|---|
 | MuJoCo flex, `discrete` | Saint Venant-Kirchhoff, 线性四面体 | backward Euler (线性化) | $\beta K$ | soft contact (`solref`, `solimp`), 整个表面 | ✓ | ✗ |
 | MuJoCo flex, Euler | 同上 | symplectic Euler | $\beta K$, 显式 | 同上 | ✓ | ✗ |
-| MuJoCo flex, `dof="trilinear"` | 同上, 整个物体 8 个节点 | backward Euler (线性化) | $\beta K$ | 同上 | ✓ | ✗ |
-| MuJoCo flex, `dof="quadratic"` | 同上, 整个物体 27 个节点 | backward Euler (线性化) | $\beta K$ | 同上 | ✓ | ✗ |
+| MuJoCo flex, `dof="trilinear"` | 同上, 每个单元 8 个节点 | backward Euler (线性化) | $\beta K$ | 同上 | ✓ | ✗ |
+| MuJoCo flex, `dof="quadratic"` | 同上, 每个单元 27 个节点 | backward Euler (线性化) | $\beta K$ | 同上 | ✓ | ✗ |
 | Genesis FEM, explicit | stable neo-Hookean, 线性四面体 | symplectic Euler | 每步速度乘 $e^{-ch}$ (质量比例) | legacy coupler, 只在顶点 | ✓ | ✓ |
 | Genesis FEM, implicit | linear corotated, 线性四面体 | backward Euler | $\beta K$ | SAP coupler, 压力场 | ✓ | ✓ |
 | Genesis FEM, IPC coupler (libuipc) | stable neo-Hookean (libuipc 的, 不管 Genesis 里设什么), 线性四面体 | backward Euler (Newton) | 没有参数, 只有 backward Euler 自带的 | IPC 的 log barrier | ✓ | ✓ |
@@ -32,20 +32,18 @@
 
 **精度和速度 (Jello 方块).**
 
-![精度和速度](results/fig_speed_accuracy.png)
+用 Jello 视频定参数: 读出视频里所有能分辨的模态的频率和阻尼比, 和连续体的模态一一配对, 拟合出 $E$ = 11.8 kPa 和 Rayleigh 阻尼 $\alpha$ = 1.03 /s, $\beta$ = 2.7×10⁻⁴ s, 频率的 RMS 误差 1.8%, 阻尼比误差 17%.
+GT 是这个模型最准的仿真: 二次四面体算出 25 Hz 以下的 7 个模态, 精确叠加; 换一套网格只差 0.11%. 仿真 3 个 sway 周期 (0.375 s), 误差是 100 个物质点的位移和 GT 的相对 L2.
+各方法只重整化, 不拟合, 都在同一块 L40S 上跑; MuJoCo 用 MJWarp (float32), MJWarp 不支持 quadratic.
 
-最好的是 Genesis FEM explicit. 三种 Genesis FEM 用同一个网格, 频率残差几乎一样: 20 格时 explicit 0.21%, wall time 是仿真时间的 1.7 倍; implicit 0.22%, 11 倍; IPC 0.27%, 4.0 倍. 3 格时三者只差 0.14% 到 0.21%, 这是碰巧: 只拟合两个频率, 残差只看两者之比, 3 格网格碰巧把这个比值算对了, 4 到 6 格反而差 0.7% 到 0.9%.
+<p align="center"><img src="results/fig_speed_accuracy.png" alt="精度和速度" width="900"></p>
 
 **结论.**
 
-- 自由振动准: 重整化以后什么都不拟合, sway 的频率和阻尼就对上视频. 压球的误差几乎全来自网格, 压得越深, 网格越细, 误差越小. 压 0.25 mm 时接触区半径只有 1.8 mm, 比网格还小, 2 mm 网格的 implicit 仍高 60%; 力还取决于球心落在格子的哪里, 5 mm 网格上标准差 10% 到 73%, 压到 7 mm 降到 1% 左右, PBD 5% (第 3 节). 在 7 mm 处定 $E^\star$, Brookfield 的五种豆腐都能对上.
-- 重整化能补的: 整体变硬或变软 ($E^\star$), 步长带来的阻尼变化 ($\beta^\star$, $\zeta^\star$). 补不了的:
-  - 各模态偏得不一样, 比如 trilinear 和 quadratic 的 twist;
-  - 只有一个阻尼参数时, 第二个模态的阻尼; MPM, PBD 和 IPC 没有阻尼参数, 只能靠选 $h$;
-  - 压球时网格偏硬的程度随压深变, 一个 $E^\star$ 只对得上一个压深;
-  - MuJoCo 的接触随网格变细按 $\Delta x^3$ 变软;
-  - PBD 的力不和 1/compliance 成正比.
-- 推荐 Genesis FEM. 要快用 explicit; 要两个阻尼比都对用 implicit; IPC 的 Brookfield 最准, 但阻尼只能靠选 $h$. MuJoCo 压球没有可用的结果; MPM 和 PBD 的阻尼不能调.
+- 自由振动很准: 重整化以后什么都不拟合, sway 的频率和阻尼就能对上视频.
+- 压球的误差几乎全来自网格离散, 压得越深, 网格越细, 误差越小. 力随球心位置变化: 浅压时最多 73%, 压到 7 mm 时变化只有 1% 左右.
+- explicit 和 implicit 的误差几乎全来自网格, 时间步长几乎不影响.
+- 最推荐 Genesis FEM explicit, 如果一定要用 MuJoCo, 推荐 trilinear. Genesis FEM implicit 慢一些, 但接触建模更好, 阻尼能调两个. 不推荐 MPM 和 PBD.
 
 ## 2. 重整化
 
@@ -61,11 +59,10 @@
 
 ![Jello](results/fig_jello.png)
 
-**压球.** 没有可用的结果, 原因有三个:
+**压球.** 没有可用的结果, 原因有两个:
 
 - 材料: Saint Venant-Kirchhoff 压到 2.9 mm 以后, 力不随网格收敛, 所以压不到 Brookfield 的 7 mm.
-- 网格: 压 2.5 mm 以内, 球下的接触区半径只有 1.8 到 5.6 mm, 比 2 到 10 mm 的单元还小, 力差 10% 到 440%. 要准, 网格得细到 0.4 mm 左右, 而 MuJoCo 在 2 mm 网格上已经要 1 s 一步.
-- 接触: 每个接触是一根弹簧, 它的刚度随网格变细按 $\Delta x^3$ 变软. 要它不变软, `solref` 的时间常数得随网格缩小, 步长也得跟着缩小, 2 mm 网格要 0.18 ms 以下.
+- 接触: 每个接触是一根弹簧, 它的刚度随网格变细按 $\Delta x^3$ 变软, 力取决于 `solref` 而不是 $E$. 要它不变软, `solref` 的时间常数得随网格缩小, 步长也得跟着缩小, 2 mm 网格要 0.18 ms 以下.
 
 ### 2.2 MuJoCo flex, Euler
 
@@ -79,29 +76,19 @@
 
 **压球.** 5 mm 网格, $h$ = 0.045 ms, 每个压深的力都和 MuJoCo discrete 同网格, 同接触的结果相差 0.1% 以内. 用默认接触 (`solref` 时间常数 0.02 s), 力比连续体低 49% 到 70%; 用硬接触 (时间常数 0.002 s, `solimp` 0.99), 高 65% 到 176%. 所以问题同 MuJoCo discrete, 也压不到 Brookfield 的 7 mm. 更细的网格做不了: 显式的 $\beta K$ 阻尼让步长上限随 $\Delta x^2$ 缩小, 3.3 mm 网格竟然要求 0.02 ms 以下, 太慢而不可行.
 
-### 2.3 MuJoCo flex, `dof="trilinear"`
+### 2.3 MuJoCo flex, `dof="trilinear"` 和 `dof="quadratic"`
 
-**自由振动.** 整块只有一个单元. $E^\star = E\,S\,T(h)$, $T(h)$ 和 $\beta^\star$ 与 MuJoCo discrete (或 Euler) 相同. $S$ 由 MuJoCo 自己的质量矩阵和弹性力的切线解出的模态算出: $S$ = 6.23. 这个模态的形状能表示, 与连续体的重合度是 0.989. $S$ 这么大, 是因为 MuJoCo 把质量都放在 8 个角点上, 动能多算了 9 倍.
+**自由振动.** 整块用一个单元 (`cellcount` 取 1): trilinear 8 个节点, quadratic 27 个. $E^\star = E\,S\,T(h)$, $T(h)$ 和 $\beta^\star$ 与 MuJoCo discrete (或 Euler) 相同. $S$ 由 MuJoCo 自己的质量矩阵和弹性力的切线解出的模态算出: trilinear 6.23, quadratic 0.693. trilinear 的这个模态形状能表示, 与连续体的重合度是 0.989; $S$ 这么大, 是因为 MuJoCo 把质量都放在 8 个角点上, 动能多算了 9 倍. quadratic 最低的弹性模态对应连续体的第二个模态, 要找的是它的第二个模态.
 
 ![MuJoCo trilinear and quadratic](results/fig_flow_mj_trilinear_quadratic.png)
 
-**Jello 视频.** $E^\star$ = 2.22 $E$, sway 的频率和阻尼都对上. 但这时它的 twist 在 5.9 Hz, 视频里是 10.0 到 10.4 Hz: 一个 $E^\star$ 对不上两个模态.
+**Jello 视频.** trilinear 的 $E^\star$ = 2.22 $E$, sway 的频率和阻尼都对上, 但 twist 在 5.9 Hz, 视频里是 10.0 到 10.4 Hz: 一个 $E^\star$ 对不上两个模态. quadratic 的 $E^\star$ = 0.929 $E$, sway 对上, twist 在 9.45 Hz. quadratic 在 $h$ = 5 ms 时不稳定: $\beta^\star < -h/2$ 时, backward Euler 会放大 $\omega^2 h(-2\beta^\star - h) > 4$ 的模态.
 
-![Jello, MuJoCo trilinear](results/fig_jello_mj_trilinear.png)
+<p align="center"><img src="results/fig_jello_mj_trilinear.png" alt="Jello, MuJoCo trilinear" width="49%"> <img src="results/fig_jello_mj_quadratic.png" alt="Jello, MuJoCo quadratic" width="49%"></p>
 
-**压球.** 不做: 整块只有 8 个节点, 分辨不了球下的压痕.
+**压球.** 不做, 原因同 MuJoCo discrete: 材料和接触都一样.
 
-### 2.4 MuJoCo flex, `dof="quadratic"`
-
-**自由振动.** 同 trilinear, $S$ = 0.693, 画在 2.3 的图里. 它最低的弹性模态对应连续体的第二个模态, 要找的是它的第二个模态.
-
-**Jello 视频.** $E^\star$ = 0.929 $E$, sway 对上. twist 在 9.45 Hz, 视频是 10.0 到 10.4 Hz. $h$ = 5 ms 时不稳定: $\beta^\star < -h/2$ 时, backward Euler 会放大 $\omega^2 h(-2\beta^\star - h) > 4$ 的模态.
-
-![Jello, MuJoCo quadratic](results/fig_jello_mj_quadratic.png)
-
-**压球.** 不做: 整块只有 27 个节点, 分辨不了球下的压痕.
-
-### 2.5 Genesis FEM, explicit
+### 2.4 Genesis FEM, explicit
 
 **自由振动.** $E^\star = E\,S(\Delta x)\,T(h)$. 质量按体积分配, 所以 $S - 1$ 随 $\Delta x^2$ 变化. $T(h) = 1 + hc/2 + h^2(2c^2 - \omega^2)/12$, 其中 $c = 2\zeta\omega$. $\zeta^\star = \zeta$: 阻尼参数不用随 $h$ 和 $\Delta x$ 改.
 
@@ -111,13 +98,11 @@
 
 ![Jello, Genesis FEM explicit](results/fig_jello_gs_fem_explicit.png)
 
-**压球.** 接触参数不用随网格改. 5 mm 网格一直压到 Brookfield 的 7 mm.
-
-**Brookfield.** 每种豆腐的 $E$ 由它的实测力反推 (第 4 节), 再乘上 $F_{\mathrm{ref}}/F_{\mathrm{mesh}}$ 得到 $E^\star$, 其中 $F_{\mathrm{mesh}}$ 是 5 mm 网格在 7 mm 处的静力解. 给 Genesis $E^\star$, 五种豆腐的力都和实测相差 2% 以内; 给原始的 $E$, 高 14%.
+**压球.** 接触参数不用随网格改. 每种豆腐的 $E$ 由它的实测力反推 (第 4 节). 压到 7 mm 时, 如果用 $E^\star$, 五种豆腐的力都和实测相差 2% 以内; 如果用反推的 $E$, 高 14%.
 
 <p align="center"><img src="results/fig_indent_gs_fem_explicit.png" alt="Genesis explicit, ball" width="440"></p>
 
-### 2.6 Genesis FEM, implicit
+### 2.5 Genesis FEM, implicit
 
 **自由振动.** $E^\star$ 和 $\beta^\star$ 的公式与 MuJoCo discrete 相同, 只是 $S$ 按体积分配的质量算 (与 Genesis FEM explicit 相同), 它的 run 画在 2.5 图最右的面板里.
 
@@ -127,13 +112,11 @@
 
 ![Jello, Genesis FEM implicit](results/fig_jello_gs_fem_implicit.png)
 
-**压球.** SAP 的接触是一层压力场, 每压入 1 m 产生 5e8 Pa 的压力. 这层的刚度与 $\Delta x$ 无关, 所以接触参数不用随网格改. 5 mm 网格一直压到 Brookfield 的 7 mm.
+**压球.** SAP 的接触是一层压力场, 每压入 1 m 产生 5e8 Pa 的压力. 这层的刚度与 $\Delta x$ 无关, 所以接触参数不用随网格改. 压到 7 mm 时, 如果用 $E^\star$, 五种豆腐的力都和实测相差 1.7%; 如果用反推的 $E$, 高 30%.
 
 <p align="center"><img src="results/fig_indent_gs_fem_implicit.png" alt="Genesis implicit, ball" width="440"></p>
 
-**Brookfield.** 做法同 Genesis FEM explicit, 只是每种豆腐的 $E$ 按 linear corotated 反推. 给 Genesis $E^\star$, 五种豆腐的力都和实测相差 1.7%; 给原始的 $E$, 高 30%.
-
-### 2.7 Genesis FEM, IPC coupler
+### 2.6 Genesis FEM, IPC coupler
 
 **自由振动.** $E^\star = E\,S(\Delta x)\,T(h)$, $S$ 同 Genesis FEM (质量按体积分配). IPC 没有阻尼参数, 唯一的阻尼是 backward Euler 自带的: 每步把模态乘上 $1/(1 - i\omega h)$, 阻尼比约为 $\omega h/2$, 只由 $h$ 决定. 豆腐的 0.10 要 $h$ = 2.225 ms. Newton 的收敛容差要收紧, 用 Genesis 的默认值, 频率低 $3\times10^{-4}$.
 
@@ -143,13 +126,11 @@
 
 ![Jello, Genesis IPC](results/fig_jello_gs_ipc.png)
 
-**压球.** 接触距离 `d_hat` 取 2 μm, Newton 容差收紧 (见第 5 节). 5 mm 网格一直压到 Brookfield 的 7 mm, 1.5 到 7 mm 都和静力解相差 1% 以内. 浅处的偏差主要来自静力解本身: 接触点取得更密, 0.25 到 0.75 mm 的静力解会变 −5% 到 +7%. 3.333 mm 网格最多差 4.5%, 2.5 mm 网格每个压深都在 1% 以内. 2 mm 网格压深以后只有实时的 0.005 倍, 按截断不做. `d_hat` 从 2 μm 减到 1 μm, 力只变 0.4% 以内.
+**压球.** Genesis 的默认值下力不准, 所以改了两处 (见第 5 节): 接触距离 `d_hat` 取 2 μm, 否则球和板之间会留下间隙; Newton 容差收紧, 否则力差 40% 到 60%. 改完以后, 5 mm 网格从 1.5 到 7 mm 都和静力解相差 1% 以内. 浅处的偏差主要来自静力解本身: 接触点取得更密, 0.25 到 0.75 mm 的静力解会变 −5% 到 +7%. 3.333 mm 网格最多差 4.5%, 2.5 mm 网格每个压深都在 1% 以内. 2 mm 网格压深以后只有实时的 0.005 倍, 按截断不做. `d_hat` 从 2 μm 减到 1 μm, 力只变 0.4% 以内. 压到 7 mm 时, 如果用 $E^\star$, 五种豆腐的力都和实测相差 0.1%; 如果用反推的 $E$, 高 29%.
 
 <p align="center"><img src="results/fig_indent_gs_ipc.png" alt="Genesis IPC, ball" width="440"></p>
 
-**Brookfield.** 做法同 Genesis FEM explicit. 给 Genesis $E^\star$, 五种豆腐的力都和实测相差 0.1%; 给原始的 $E$, 高 29%.
-
-### 2.8 Genesis MPM
+### 2.7 Genesis MPM
 
 **自由振动.** 空心圈是把 MLS-MPM 的一步在静止处线性化, 再用读 run 的同一种方法读出的频率和阻尼. 阻尼没有参数可调, $\zeta_{\mathrm{MPM}} \approx 8.5\times10^{3}\,\Delta x^4/h$ (s, m).
 
@@ -159,13 +140,11 @@
 
 ![Jello, Genesis MPM](results/fig_jello_gs_mpm.png)
 
-**压球.** 连续体的解也按 fixed corotated 算. 接触作用在网格节点上, 所以最多提前一个格子开始. $h$ 取 Genesis 建议的 0.02 $\Delta x$ (s, m). 只有 5 mm 网格快于实时的 0.01 倍 (0.016 倍), 更细的网格按截断不做. 用 $E$ 时力比连续体低 18% 到 69%, 7 mm 处低 52%. MPM 没有静力解, 只和连续体比.
+**压球.** 连续体的解也按 fixed corotated 算. 接触作用在网格节点上, 所以最多提前一个格子开始. $h$ 取 Genesis 建议的 0.02 $\Delta x$ (s, m). 只有 5 mm 网格快于实时的 0.01 倍 (0.016 倍), 更细的网格按截断不做. 用 $E$ 时力比连续体低 18% 到 69%, 7 mm 处低 52%. MPM 没有静力解, 只和连续体比. 压到 7 mm 时, 如果用 $E^\star$, 五种豆腐的力比实测低 1.7% 到 2.9%; 如果用反推的 $E$, 低 52% 到 53%.
 
 <p align="center"><img src="results/fig_indent_gs_mpm.png" alt="Genesis MPM, ball" width="440"></p>
 
-**Brookfield.** 做法同 Genesis FEM explicit, 只是每种豆腐的 $E$ 按 fixed corotated 反推, $F_{\mathrm{mesh}}$ 取 5 mm 网格的 run. 给 Genesis $E^\star$ (2.09 $E$), 五种豆腐的力比实测低 1.7% 到 2.9%; 给原始的 $E$, 低 52% 到 53%.
-
-### 2.9 Genesis PBD
+### 2.8 Genesis PBD
 
 **自由振动.** 空心圈是把 PBD 的一步在静止处线性化后读出的频率和阻尼: $u' = P^4(2u - u_{\mathrm{prev}})$, $P = I - cL$, $c = r/(2 + m\alpha/h^2)$. 其中 $u$ 是位移, $L$ 是单位弹簧网络的刚度矩阵, $r$ = 0.1 是 Genesis 的松弛系数, $m$ 是粒子质量, $\alpha$ 是 compliance. 只有 $h < h_{\max}$ 时才有 $E^\star$; PBD 自带的阻尼比 $\zeta \approx \omega h/2$, 没有参数.
 
@@ -175,11 +154,9 @@
 
 ![Jello, Genesis PBD](results/fig_jello_gs_pbd.png)
 
-**压球.** 粒子被推到离球面 particle_size/2 处, 所以球的 geom 半径取 $R$ − particle_size/2, 粒子停在半径 $R$ 的球面上. $h = 0.5\,h_{\max}$, 每条边的 compliance 取 $1/(E\Delta x)$. 力比连续体低 28% 到 83%; 网格变细, 也停在低 63% 左右, 不收敛到 0.
+**压球.** 粒子被推到离球面 particle_size/2 处, 所以球的 geom 半径取 $R$ − particle_size/2, 粒子停在半径 $R$ 的球面上. $h = 0.5\,h_{\max}$, 每条边的 compliance 取 $1/(E\Delta x)$. 力比连续体低 28% 到 83%; 网格变细, 也停在低 63% 左右, 不收敛到 0. PBD 的力不和 1/compliance 成正比, 所以每种豆腐的 compliance 单独拟合. 压到 7 mm 时, 五种豆腐的力都和实测相差 0.5% 以内, 但要 $h = 0.25\,h_{\max}$; $h = 0.5\,h_{\max}$ 时三种硬豆腐对不上. 如果用反推的 $E$, 低 82% 到 85%.
 
 <p align="center"><img src="results/fig_indent_gs_pbd.png" alt="Genesis PBD, ball" width="440"></p>
-
-**Brookfield.** PBD 的力不和 1/compliance 成正比, 所以每种豆腐的 compliance 单独拟合, 让 5 mm 网格在 7 mm 处的力对上实测. compliance 为 0 时力最大, 且随 $1/h^2$ 变: $h = 0.5\,h_{\max}$ 时只有 2.56 N, 三种硬豆腐对不上; $h = 0.25\,h_{\max}$ (161 μs, 实时的 0.076 倍) 时是 10.2 N, 五种豆腐都对上, 相差 0.5% 以内. 这时 $E^\star$ 是每种豆腐的 $E$ 的 5.8 到 8.9 倍, 不是同一个倍数. 给原始的 $E$, 低 82% 到 85%.
 
 ## 3. 压点的位置
 
@@ -187,13 +164,9 @@
 
 ![压点的位置](results/fig_indent_position.png)
 
-- 浅处差得多, 深处差得少. 5 mm 网格压 0.25 mm 时, 32 个随机点的力的标准差除以它们的平均:
-  - explicit, PBD 和 MPM 只在顶点 (MPM 是网格节点) 接触: 71%, 73%, 46%. 球心在格子顶面中心时, 一个顶点都碰不到, 力为 0.
-  - implicit 和 IPC 的接触作用在整个表面: 10%, 12%.
-  - 压到 7 mm, 降到 0.7% 到 1.5%; 只有 PBD 是 5.4%.
-- 网格细一倍 (2.5 mm), 0.25 mm 处的标准差降到 3% 到 6%, MPM 是 10%; 2.5 mm 处都降到 1% 以内.
-- 球心在顶点不是平均情况. 5 mm 网格压 0.25 mm 时, explicit 和 PBD 在顶点的力比 32 个点的平均高 110% 和 115%, implicit 和 IPC 低 23% 和 29%. 所以和连续体比, explicit 在顶点高 134%, 平均只高 11%; implicit 和 IPC 的平均反而更高, 是 231% 和 286%.
-- 到 Brookfield 的 7 mm, 顶点和平均的差别: 三种 FEM 2% 以内, MPM 5%, PBD 8%. 第 2 节的 $E^\star$ 按顶点定; 改按平均定, 三种 FEM 变 2% 以内, MPM 变 5%.
+- 浅处差得多, 深处差得少.
+- 球心在顶点不是平均情况.
+- 到 Brookfield 的 7 mm, 顶点和平均的差别: 三种 FEM 2% 以内, MPM 5%, PBD 8%. 第 2 节的 $E^\star$ 按顶点定; 如果改按平均定, 三种 FEM 变 2% 以内, MPM 变 5%.
 
 ## 4. 豆腐和果冻的真实参数
 

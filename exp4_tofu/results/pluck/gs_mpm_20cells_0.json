@@ -1,0 +1,10 @@
+{
+ "method": "gs_mpm",
+ "cells": 20,
+ "k": 0,
+ "cut": true,
+ "note": "the sway at E, which sets E*, ran below the cutoff",
+ "seconds_total": 11.393224239349365,
+ "node": "ip-172-31-14-83",
+ "gpu": "NVIDIA L40S"
+}

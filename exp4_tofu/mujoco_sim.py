@@ -33,7 +33,7 @@ def model_xml(dx, integrator, h):
 
 class MjBlock:
     def __init__(self, arm, dx, h):
-        self.arm, self.h = arm, h
+        self.h = h
         self.m = mujoco.MjModel.from_xml_string(model_xml(dx, INTEGRATOR[arm], h))
         self.d = mujoco.MjData(self.m)
         mujoco.mj_forward(self.m, self.d)

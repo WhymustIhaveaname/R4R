@@ -17,13 +17,13 @@ times x_i - x_p), and K = V_p (4/dx^2)^2 Q L Q^T the stiffness, L linear elastic
 Genesis's corotated stress reduces.  T is where MPM loses energy: it keeps a grid field only as
 far as its particles' affine fields can carry it.
 
-The eigenvalue lambda of the step nearest the continuum's lowest elastic mode gives that mode's
-frequency and damping: lambda = exp((-s + i w_d) h), w_n = |s + i w_d|, zeta = s / w_n, as
-common.measure fits them.  E* is the E that brings w_n to the continuum's 14.4 Hz.
+measured() runs this map from Genesis's start (simulate) and fits it through common.fit, as
+run_flow fits Genesis: E* is the E that brings the mode to the continuum's 14.4 Hz.
+LinearMPM.eigen gives the step's eigenvalue nearest a mode, lambda = exp((-s + i w_d) h),
+w_n = |s + i w_d|, zeta = s / w_n (genesis_jello uses it).
 """
 
 import os
-from functools import lru_cache
 
 # The solves are small; on a busy machine more BLAS threads only contend.  This holds when
 # the module is imported before numpy, as when it is run.
@@ -126,19 +126,6 @@ class LinearMPM:
             raise RuntimeError("the Rayleigh quotient iteration did not converge")
         return sigma, z[:n]
 
-    def mode(self, h, ratio, shape_nodes, sigma=None):
-        """(w_n, zeta, lambda, overlap) of the step's mode that starts from shape_nodes."""
-        s = shape_nodes.T.ravel()                         # by component, as the state
-        if sigma is None:
-            sigma = np.exp(1j * c.omega0() * np.sqrt(ratio) * h)
-        lam, U = self.eigen(h, ratio, sigma, s)
-        mw = np.tile(self.mass, 3)
-        overlap = abs(np.vdot(U * mw, s)) / np.sqrt(np.vdot(U * mw, U).real * np.vdot(s * mw, s).real)
-        sd = -np.log(abs(lam)) / h
-        wd = np.angle(lam) / h
-        wn = np.hypot(sd, wd)
-        return wn, sd / wn, lam, overlap
-
 
 def simulate(L, h, ratio, v0, weights, steps):
     """The amplitude q of the mode in the particles' displacement, at the given step indices,
@@ -178,28 +165,6 @@ def measured(dx, h):
     E, Z, misfit, _ = c.fit(lambda r, z: c.measure(t, simulate(L, h, r, v0, weights, steps)), [(0.0, 0.0)],
                             zeta_free=False)
     return E, Z, misfit
-
-
-@lru_cache(maxsize=None)
-def prediction(dx, h):
-    """(E*/E, zeta_MPM, overlap) of the linearized MPM, cached in memory.  E enters K alone."""
-    L = LinearMPM(dx)
-    shape = c.mode_shape(L.nodes - c.HALF)
-    last = {}
-
-    def resid(ratio):
-        wn, z, lam, ov = L.mode(h, ratio, shape, last.get("lam"))
-        last.update(lam=lam, z=z, ov=ov)
-        return np.log(wn / c.omega0())
-
-    r0, r1 = 1.0, 1.02                                    # the secant method, warm-started
-    f0, f1 = resid(r0), resid(r1)
-    for _ in range(30):
-        r2 = r1 - f1 * (r1 - r0) / (f1 - f0)
-        r0, f0, r1, f1 = r1, f1, r2, resid(r2)
-        if abs(f1) < 1e-12:
-            break
-    return r1, last["z"], last["ov"]
 
 
 PARTS = c.RESULTS / "mpm_theory_parts"

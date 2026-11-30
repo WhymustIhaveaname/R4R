@@ -1,6 +1,6 @@
 """The ball press (experiment 4b) and Brookfield's calibration for Genesis's MPM and PBD.
 
-As genesis_sim.GsIndent does for the FEM: the 10 x 10 x 4 cm slab of indentation.py centred at the
+As genesis_sim.GsIndent does for the explicit FEM: the 10 x 10 x 4 cm slab of indentation.py centred at the
 origin, its bottom held, no gravity; the sphere of BALL_MJCF (density 1e7, a vertical slide joint,
 decimate=False, Rigid(coup_softness=COUP_SOFTNESS)) is reset every step to the schedule
 indentation.schedule(h, depths) through the legacy coupler, and the force at each depth is the mean
@@ -20,7 +20,7 @@ over its read window.  E = c.E0, nu = c.NU, rho = c.RHO.
           particles meet is then a sphere of radius R, and depth 0 is that surface touching the top
           face, at every dx.  h = 0.5 h_max at E0, h_max the largest step at which zero compliance
           still reaches the slab's lowest elastic frequency at E0 (pbd_linear's definition, on the
-          slab).  Reference: neo-Hookean (PBD has no continuum material; section 3 inverts
+          slab).  Reference: neo-Hookean (PBD has no continuum material; calibrate.py inverts
           Brookfield with neo-Hookean).
 
 The force on the sphere is read from the sphere: every step its velocity is reset to the
@@ -32,15 +32,23 @@ F = m (v_after - v_set) / h, (m + 0.1) / m too low; their stored forces are corr
 of the particles summed over a horizontal section of the slab (in equilibrium every section
 carries the sphere's force).
 
-  python run_indent_particles.py --task K           # a Slurm array index: one (arm, dx) press
-  python run_indent_particles.py --deep ARM         # 5 mm to 7 mm
-  python run_indent_particles.py --brookfield ARM   # 5 mm to 7 mm at each tofu's E*
+  python run_indent_particles.py --count                      # the number of presses
+  python run_indent_particles.py --task K                     # one (arm, dx) press, a Slurm array index
+  python run_indent_particles.py --point ARM DX               # one press
+  python run_indent_particles.py --reference                  # the continuum's forces (CPU)
+  python run_indent_particles.py --deep ARM                   # 5 mm cells, 0.5 to 7 mm
+  python run_indent_particles.py --brookfield ARM             # 5 mm cells to 7 mm, at each tofu's E* and E
+  python run_indent_particles.py --pbd-fit                    # PBD's compliance for each tofu
+  python run_indent_particles.py --pbd-fit-tofu F TOFU ...    # the same at h = F h_max, a job per tofu
+  python run_indent_particles.py --pbd-fit-merge F KEY        # those jobs, into brookfield_gs_pbd.json
+  python run_indent_particles.py --pbd-check                  # PBD's read against its base's reaction
 """
 
 import argparse
 import json
 import os
 import time
+from functools import lru_cache
 
 import numpy as np
 import torch
@@ -55,6 +63,7 @@ ARMS = ("gs_mpm", "gs_pbd")
 CUT_SIM, CUT_WALL, CUT_SPEED = 0.05, 5.0, 0.01
 TOP = ind.SIDES[2] / 2
 MODEL = {"gs_mpm": "fixed_corotated", "gs_pbd": "neohookean"}
+FORCE_READ = "sphere: I (v_after - v_set) / h, I = ball_inertia"   # in every file of a sphere's force
 
 
 # ---- the reference in MPM's material ---------------------------------------------------------
@@ -201,8 +210,9 @@ class MpmIndent(ParticleIndent):
         self.base = self.scene.add_entity(
             gs.morphs.Box(pos=(0.0, 0.0, float(-half[2] - 0.75 * dx)),
                           size=(float(ind.SIDES[0] + 4 * dx), float(ind.SIDES[1] + 4 * dx), dx / 2)), mat)
-        self.ball, self._xml = ball_entity(gs, self.scene, ind.RADIUS, TOP, offset, xy=self.offsets is not None)
+        self.ball, xml = ball_entity(gs, self.scene, ind.RADIUS, TOP, offset, xy=self.offsets is not None)
         self.scene.build(n_envs=0 if self.offsets is None else len(self.offsets))
+        os.remove(xml)
         self.info = self.scene.sim.mpm_solver.mpm_info
         self.stress_scale0 = float(qd_to_numpy(self.info.stress_scale))
         self.dev = self.slab.get_particles_pos().device
@@ -280,11 +290,10 @@ class PbdIndent(ParticleIndent):
         from genesis.engine.mesh import Mesh
         from genesis.utils.misc import qd_to_numpy
 
-        import p1
         import pbd_linear as pl
-        from mujoco_sim import indent_xml
+        from p1_contact import slab_mesh
         self.dx, self.h = dx, h
-        X, tets = p1.mesh_from_mujoco(dx, indent_xml(dx, "discrete", 1e-3, ind.RADIUS, (0.02, 1), (0.9, 0.95, 0.001, 0.5, 2)))
+        X, tets = slab_mesh(dx)
         self.r_p = dx / 4                              # particle_size / 2
         keep = Mesh.tetrahedralize
         Mesh.tetrahedralize = lambda self_, cfg: (X.copy(), tets.copy())
@@ -299,8 +308,9 @@ class PbdIndent(ParticleIndent):
                 gs.morphs.Box(pos=(0.0, 0.0, 0.0), size=tuple(float(s) for s in ind.SIDES)),
                 gs.materials.PBD.Elastic(rho=c.RHO, stretch_compliance=pl.nominal_compliance(dx)))
             # the geom of radius R - r_p: the particles stop on the sphere of radius R
-            self.ball, self._xml = ball_entity(gs, self.scene, ind.RADIUS - self.r_p, TOP + self.r_p, offset)
+            self.ball, xml = ball_entity(gs, self.scene, ind.RADIUS - self.r_p, TOP + self.r_p, offset)
             self.scene.build()
+            os.remove(xml)
         finally:
             Mesh.tetrahedralize = keep
         self.info = self.scene.sim.pbd_solver.pbd_info
@@ -357,7 +367,7 @@ def pbd_bottom_check(dx=0.005, depths=None, heavy=1e6):
             F[n] = sim.inertia * (v - v_set[0]) / h
             vb = sim.slab.get_particles_vel().reshape(-1, 3)[bottom_t]
             B[n] = -float(vb[:, 2].sum()) * M / h
-    return {"dx": dx, "h": h, "heavy": heavy, "depths": depths.tolist(),
+    return {"dx": dx, "h": h, "heavy": heavy, "depths": depths.tolist(), "force_read": FORCE_READ,
             "sphere_read": [float(F[r].mean()) for r in reads], "bottom_reaction": [float(B[r].mean()) for r in reads]}
 
 
@@ -371,8 +381,8 @@ def pbd_h_max(dx):
     import genesis_jello as gj
     import p1
     import pbd_linear as pl
-    from mujoco_sim import indent_xml
-    X, tets = p1.mesh_from_mujoco(dx, indent_xml(dx, "discrete", 1e-3, ind.RADIUS, (0.02, 1), (0.9, 0.95, 0.001, 0.5, 2)))
+    from p1_contact import slab_mesh
+    X, tets = slab_mesh(dx)
     K, vol = p1.assemble(X, tets, c.E0, c.NU)
     m = np.zeros(len(X))
     np.add.at(m, tets.ravel(), np.repeat(c.RHO * vol / 4, 4))
@@ -392,7 +402,7 @@ def pbd_h_max(dx):
     return float(np.hypot(np.arccos(np.sqrt(p0)), np.log(p0) / 2) / w0), w0 / (2 * np.pi)
 
 
-@__import__("functools").lru_cache(maxsize=None)
+@lru_cache(maxsize=None)
 def step(arm, dx):
     """(h, info) of an arm at dx."""
     if arm == "gs_mpm":
@@ -445,7 +455,7 @@ def run_press(arm, dx):
     row = {"arm": arm, "dx": dx, "h": h, "contact": "legacy", "depths": ind.DEPTHS.tolist(), "speed": speed,
            "cut": cut, "step": info, "reference_model": MODEL[arm], "build_seconds": build_s,
            "hardware": hardware(), "sphere_mass": sim.mass, "sphere_inertia_z": sim.inertia,
-           "force_read": "sphere: I (v_after - v_set) / h, I = sphere_inertia_z"}
+           "force_read": FORCE_READ}
     if arm == "gs_pbd":
         row["depth_zero"] = ("geom radius R - particle_size/2, so the particles stop on a sphere of radius R; "
                              "depth 0: that sphere touching the top face")
@@ -472,7 +482,7 @@ def run_deep(arm):
     ref = reference(arm, ind.DEEP)
     row = {"arm": arm, "dx": dx, "h": h, "contact": "legacy", "depths": ind.DEEP.tolist(), "speed": speed,
            "cut": cut, "step": info, "reference_model": MODEL[arm], "hardware": hardware(), "sphere_mass": sim.mass,
-           "sphere_inertia_z": sim.inertia}
+           "sphere_inertia_z": sim.inertia, "force_read": FORCE_READ}
     if not cut:
         row.update(force=F.tolist(), reference=ref.tolist(), relative_error=(F / ref - 1).tolist(), **extra)
     row["seconds"] = time.time() - t0
@@ -504,7 +514,7 @@ def run_brookfield(arm):
             r[f"force_at_{key}"] = F.tolist()
         rows[tofu] = r
         save(out, {"arm": arm, "dx": 0.005, "h": deep["h"], "reference_model": MODEL[arm], "F_ref_7mm_E0": F_ref7,
-                   "F_run_7mm_E0": F_run7, "tofus": rows})
+                   "F_run_7mm_E0": F_run7, "tofus": rows, "force_read": FORCE_READ})
         print(tofu, {k: v for k, v in r.items() if not k.startswith("force_")}, flush=True)
     return out.name
 
@@ -669,9 +679,12 @@ def main():
     ap.add_argument("--pbd-fit", action="store_true")
     ap.add_argument("--pbd-fit-tofu", nargs="+", metavar="FRACTION TOFU")
     ap.add_argument("--pbd-fit-merge", nargs=2, metavar=("FRACTION", "KEY"))
+    ap.add_argument("--pbd-check", action="store_true")
     args = ap.parse_args()
     if args.count:
         print(len(tasks()))
+    elif args.pbd_check:
+        save(c.RESULTS / "indent_pbd_read_check_5mm.json", pbd_bottom_check())
     elif args.reference:
         for arm in ARMS:
             print(arm, reference(arm), reference(arm, ind.DEEP), flush=True)

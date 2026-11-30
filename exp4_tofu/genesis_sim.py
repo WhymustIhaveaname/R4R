@@ -1,10 +1,11 @@
-"""The block in Genesis 1.5.0 (float64): FEM, explicit or implicit, on MuJoCo's own grid.
+"""Genesis 1.5.0 (float64) on MuJoCo's grid: the free block in FEM, explicit or implicit (GsBlock),
+MPM (GsMpmBlock) and PBD (GsPbdBlock), and the FEM's ball press (GsIndent).
 
 Genesis meshes a box with tetgen, which gives an unstructured mesh whose size the options
 barely control.  Here the meshing call is replaced by one that returns MuJoCo's grid, the same
 vertices and the same six tetrahedra per cell, so the two engines share the stiffness exactly
 and differ in the mass: Genesis gives each vertex a quarter of the mass of each tetrahedron it
-belongs to.  The material is the linear one, the only one both solvers accept.  The block
+belongs to.  GsBlock's material is the linear one, the only one both solvers accept.  The block
 starts in its own discrete version of the mode (p1.mode_vector), with Genesis's masses.
 
 E and the damping live in Genesis's arrays, so a rollout rewrites them rather than rebuilding:
@@ -337,10 +338,10 @@ class GsIndent:
         import genesis.utils.element as eu
 
         import indentation as ind
-        from mujoco_sim import indent_xml
+        from p1_contact import slab_mesh
         self.h = h
         implicit = arm == "gs_fem_implicit"
-        X, tets = p1.mesh_from_mujoco(dx, indent_xml(dx, "discrete", 1e-3, radius, (0.02, 1), (0.9, 0.95, 0.001, 0.5, 2)))
+        X, tets = slab_mesh(dx)
         tets = oriented(X, tets)
         keep = (eu.mesh_to_elements, eu.split_all_surface_tets)
         order_box = {}
@@ -385,6 +386,9 @@ class GsIndent:
             self.ball = self.scene.add_entity(gs.morphs.MJCF(file=path.name, decimate=False),
                                               material=gs.materials.Rigid(coup_softness=coup_softness))
             self.scene.build()
+            os.remove(path.name)
+            if implicit:
+                os.remove(obj)
         finally:
             eu.mesh_to_elements, eu.split_all_surface_tets = keep
         order = order_box["order"]

@@ -43,7 +43,7 @@ def modes(n, nu, clay_at=None, k=6):
     else:
         lo = clay_at - CLAY / 2
         clay = np.all((cen > lo) & (cen < lo + CLAY), 1)
-    K1, vol = p1.assemble(X, tets[~clay], 1.0, nu)
+    K1, _ = p1.assemble(X, tets[~clay], 1.0, nu)
     K = K1
     if clay.any():
         K2, _ = p1.assemble(X, tets[clay], CLAY_STIFFER, 0.3)
@@ -68,6 +68,19 @@ def modes(n, nu, clay_at=None, k=6):
         kind = "twist" if abs(twist) > 0.8 else "sway x" if ux > max(uy, uz) else "sway y" if uy > uz else "vertical"
         out.append((np.sqrt(w2[j]) / (2 * np.pi), kind))
     return out
+
+
+def kind(P, mass, u):
+    """modes's test on a displacement u (N, 3) of the points P with masses, about their centre of
+    mass: "twist" if it turns about the vertical (|cosine| above 0.8), else "sway x", "sway y" or
+    "vertical", the way it moves most."""
+    r = P[:, :2] - (mass[:, None] * P[:, :2]).sum(0) / mass.sum()
+    twist = np.sum(mass * (r[:, 0] * u[:, 1] - r[:, 1] * u[:, 0])) / np.sqrt(
+        np.sum(mass * (r**2).sum(1)) * np.sum(mass * (u[:, :2]**2).sum(1)))
+    ux, uy, uz = np.sum(mass[:, None] * u**2, 0)
+    if abs(twist) > 0.8:
+        return "twist"
+    return "sway x" if ux > max(uy, uz) else "sway y" if uy > uz else "vertical"
 
 
 def main():

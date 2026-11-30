@@ -1,9 +1,9 @@
 """The ball press with the sphere's centre at different places over the mesh (run_indent_position.py).
 
 fig_indent_position: one panel per Genesis arm, both cell sizes, against the continuum in the arm's
-material as plot_indent.py, F / F_ref - 1 in percent: the force at each named place, at each of
-the 32 random ones (faint), their mean (the line) and their standard deviation about it (the band);
-below, that standard deviation over the mean.
+material as plot_indent.py, F / F_ref - 1 in percent: the force at each of the four named places
+(NAMED), at each of the 32 random ones (faint), their mean (the line) and their standard deviation
+about it (the band).
 
   python plot_indent_position.py      # also prints the numbers README.zh.md quotes
 """
@@ -103,12 +103,9 @@ def check_vertex(data):
 
 def figure(data):
     use_house_style()
-    fig, grid = plt.subplots(2, len(ARMS), figsize=(18, 7.6), sharex=True, gridspec_kw={"height_ratios": (1.6, 1)})
-    axes = grid[0]
-    for ax, low, (arm, title) in zip(axes, grid[1], ARMS):
+    fig, axes = plt.subplots(1, len(ARMS), figsize=(18, 5.2))
+    for ax, (arm, title) in zip(axes, ARMS):
         style(ax)
-        style(low)
-        low.set_yscale("log")
         ax.axhline(0, color="#e4e3df", lw=1, zorder=0)
         for dx, color in COLOR.items():
             g = data.get((arm, dx))
@@ -123,14 +120,10 @@ def figure(data):
             for name, (marker, _) in NAMED.items():
                 ax.plot(x, 100 * (np.array(g[name]["force"]) / ref - 1), marker, ms=5, color=color, mec="white",
                         mew=0.5, zorder=3)
-            low.plot(x, 100 * s / m, "o-", ms=4, lw=1.5, color=color, mec="white", mew=0.5)
         ax.set_title(f"Genesis 1.5.0, {title}", fontsize=10.5)
-        low.set_xlabel(r"depth $\delta$ (mm)")
-        low.set_xlim(0, 7.3)
-        low.set_ylim(0.1, 100)
-        low.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}"))
+        ax.set_xlabel(r"depth $\delta$ (mm)")
+        ax.set_xlim(0, 7.3)
     axes[0].set_ylabel(r"$F / F_\mathrm{ref} - 1$ (%)")
-    grid[1, 0].set_ylabel(r"s.d. / $\bar F$ (%)")
     handles = [plt.Line2D([], [], ls="none", marker=mk, ms=6, color=INK, label=f"centre over {lab}")
                for mk, lab in NAMED.values()]
     handles.append(plt.Line2D([], [], ls="none", marker=".", ms=6, color=INK2, label="centre at random"))
@@ -147,7 +140,7 @@ def figure(data):
              r"$h$: FEM explicit half its stability limit, implicit and IPC 1 ms, "
              r"MPM 0.02 $\Delta x$ (s/m), PBD 0.5 $h_{\max}$.",
              ha="center", fontsize=8.5, color=INK2)
-    fig.tight_layout(rect=(0, 0.08, 1, 0.94))
+    fig.tight_layout(rect=(0, 0.11, 1, 0.92))
     clear_legends(fig)
     for e in ("png", "pdf"):
         fig.savefig(c.RESULTS / f"fig_indent_position.{e}", dpi=200)

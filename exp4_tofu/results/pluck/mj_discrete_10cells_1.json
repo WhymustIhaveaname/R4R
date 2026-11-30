@@ -1,0 +1,20 @@
+{
+ "method": "mj_discrete",
+ "cells": 10,
+ "k": 1,
+ "h_s": 0.0005,
+ "E_ratio": 0.9628116655874094,
+ "damping": {
+  "beta": 0.000181634770717195
+ },
+ "S": 0.9624514747075218,
+ "T": 1.0003742431585936,
+ "n_nodes": 1210,
+ "precision": "float32 (MJWarp)",
+ "wall_s": 6.2841591259998495,
+ "sim_s": 0.05,
+ "cut": true,
+ "seconds_total": 31.317086219787598,
+ "node": "ip-172-31-2-171",
+ "gpu": "NVIDIA L40S"
+}

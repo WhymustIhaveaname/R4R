@@ -20,9 +20,6 @@ import genesis_jello as gj  # noqa: E402
 from figures import INK, INK2, RENORM, clear_legends, style, use_house_style  # noqa: E402
 from plot_jello import matched, video_sway  # noqa: E402
 
-NAME = {"gs_fem_explicit": "FEM explicit", "gs_fem_implicit": "FEM implicit", "gs_mpm": "MPM", "gs_pbd": "PBD"}
-
-
 def ms(h):
     return f"{h * 1e3:.3g} ms"
 

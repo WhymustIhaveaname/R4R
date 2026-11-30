@@ -108,14 +108,8 @@ def run_point(task):
         nfev += n2
         if m2 < misfit:
             E, Z, misfit = E2, Z2, m2
-    t = block.steps * h
-    q_true = c.truth_q(t)
-    err = {}
-    for name, (Er, Zr) in {"nominal": (1.0, c.ZETA0), "fitted": (E, Z if free else 0.0)}.items():
-        q = block.modal(Er, Zr)
-        err[name] = float(np.sqrt(np.mean((q - q_true) ** 2)) / c.amplitude() * c.omega0())
     row = {"arm": arm, "dx": dx, "h": h, "E_ratio": E, "zeta": Z, "misfit": misfit, "nfev": nfev,
-           "S_theory": S, "time_theory": [e, z], "q_rmse": err, "seconds": time.time() - t0}
+           "S_theory": S, "time_theory": [e, z], "seconds": time.time() - t0}
     import os
     os.listdir(PARTS.parent)   # an NFS client may cache that the directory is missing; a listing refreshes it
     PARTS.mkdir(parents=True, exist_ok=True)

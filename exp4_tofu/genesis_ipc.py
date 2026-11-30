@@ -19,10 +19,11 @@ With `coupler_options=IPCCouplerOptions(...)` Genesis's own FEM solver skips its
 Genesis passes nothing of a vertex's initial velocity or of a fixed vertex to libuipc
 (set_vertex_constraints raises), so both are written into the libuipc geometry here, between
 the coupler's adding of the objects and the IPC world's init (`_HOOK`); the world's frame 0 then
-holds them, and scene.reset() returns to it.  `_CONFIG` adds entries to libuipc's scene config
-(the integrator, d_hat), which Genesis's options do not reach.  Neither changes what libuipc does
-with what Genesis gives it.
+holds them, and scene.reset() returns to it.  That changes nothing else of what libuipc does with
+what Genesis gives it.
 """
+
+import os
 
 import numpy as np
 import torch
@@ -32,7 +33,6 @@ import p1
 from genesis_sim import init, oriented
 
 _HOOK = None      # f(coupler) run on the IPC scene before the world is initialized
-_CONFIG = {}      # {("integrator", "type"): "bdf2", ...}: extra entries of libuipc's scene config
 
 # Newton's method to a velocity tolerance, m/s (libuipc's default 0.05 m/s is ten times the
 # mode's peak velocity, 4.5 mm/s), with its semi-implicit shortcut off and the linear solves tight
@@ -45,23 +45,12 @@ def _patch():
     if getattr(cp, "_r4r_patched", False):
         return
     add = cp.IPCCoupler._add_objects_to_ipc
-    config = cp.build_ipc_scene_config
 
     def add_objects(self):
         add(self)
         if _HOOK is not None:
             _HOOK(self)
-
-    def scene_config(options, sim_options, dt):
-        out = config(options, sim_options, dt)
-        for keys, value in _CONFIG.items():
-            d = out
-            for k in keys[:-1]:
-                d = d[k]
-            d[keys[-1]] = value
-        return out
     cp.IPCCoupler._add_objects_to_ipc = add_objects
-    cp.build_ipc_scene_config = scene_config
     cp._r4r_patched = True
 
 
@@ -116,7 +105,7 @@ def release(scene):
         shutil.rmtree(workspace, ignore_errors=True)
 
 
-def build_body(X, tets, sides, E, nu, rho, h, velocity, fixed=None, tol=None, integrator="bdf1"):
+def build_body(X, tets, sides, E, nu, rho, h, velocity, fixed=None):
     """A Genesis scene of one FEM box meshed as (X, tets), centred at the origin, simulated by
     libuipc with no contact and no gravity.  velocity(order) gives the initial velocity of every
     vertex in Genesis's order (order[i] the grid vertex of Genesis's vertex i), fixed(order), if
@@ -137,12 +126,11 @@ def build_body(X, tets, sides, E, nu, rho, h, velocity, fixed=None, tol=None, in
             uipc.view(geo.vertices().find(uipc.builtin.is_fixed))[fixed(box["order"])] = 1
     enter()
     _HOOK = hook
-    _CONFIG[("integrator", "type")] = integrator
     try:
         # Genesis's FEMOptions damping never reaches libuipc; it is left at its defaults
         scene = gs.Scene(
             sim_options=gs.options.SimOptions(dt=h, substeps=1, gravity=(0.0, 0.0, 0.0)),
-            coupler_options=gs.options.IPCCouplerOptions(contact_enable=False, **dict(TOL if tol is None else tol)),
+            coupler_options=gs.options.IPCCouplerOptions(contact_enable=False, **TOL),
             show_viewer=False)
         # Genesis's meshing call runs at add_entity, so the order is known before the build
         ent = scene.add_entity(
@@ -153,7 +141,6 @@ def build_body(X, tets, sides, E, nu, rho, h, velocity, fixed=None, tol=None, in
     finally:
         leave()
         _HOOK = None
-        _CONFIG.clear()
     return scene, ent, box["order"]
 
 
@@ -165,9 +152,8 @@ class IpcBlock:
     damping is the scheme's own, which the fit reports as zeta*.
     """
 
-    def __init__(self, dx, h, integrator="bdf1", tol=None):
-        self.dx, self.h, self.integrator = dx, h, integrator
-        self.tol = dict(TOL if tol is None else tol)
+    def __init__(self, dx, h):
+        self.dx, self.h = dx, h
         X, tets = p1.mesh_from_mujoco(dx)
         self.X, self.tets = X, oriented(X, tets)
         _, vol = p1.assemble(X, tets, c.E0, c.NU)
@@ -178,8 +164,7 @@ class IpcBlock:
     def _build(self, E_ratio):
         def velocity(order):
             return c.amplitude() * self.shape_grid[order] + c.seeded_noise(self.X[order], self.masses_grid[order])
-        scene, ent, order = build_body(self.X, self.tets, c.SIDES, c.E0 * E_ratio, c.NU, c.RHO, self.h, velocity,
-                                       tol=self.tol, integrator=self.integrator)
+        scene, ent, order = build_body(self.X, self.tets, c.SIDES, c.E0 * E_ratio, c.NU, c.RHO, self.h, velocity)
         dev = ent.get_verts_pos().device
         shape, masses = self.shape_grid[order], self.masses_grid[order]
         self.w_t = torch.as_tensor(c.modal_weights(shape, masses), dtype=torch.float64, device=dev)
@@ -208,11 +193,7 @@ class IpcBlock:
             release(scene)
         if c.unstable(rest):
             q[:] = np.nan
-        self.last_rest = rest
         return q
-
-    def measure(self, E_ratio, zeta=0.0):
-        return c.measure(self.steps * self.h, self.modal(E_ratio, zeta))
 
 
 def backward_euler_undamped(h, w_star):
@@ -261,7 +242,7 @@ class IpcIndent:
     sphere sets off.
     """
 
-    def __init__(self, dx, h, radius, E_ratio=1.0, d_hat=D_HAT, tol=None, subdivisions=BALL_SUBDIVISIONS,
+    def __init__(self, dx, h, radius, E_ratio=1.0, d_hat=D_HAT, subdivisions=BALL_SUBDIVISIONS,
                  offset=(0.0, 0.0)):
         """`offset` (m): the sphere's centre over the slab, from its top centre, a vertex."""
         global _HOOK
@@ -274,11 +255,11 @@ class IpcIndent:
 
         import indentation as ind
         from genesis_sim import BALL_MESH_MJCF
-        from mujoco_sim import indent_xml
+        from p1_contact import slab_mesh
         from p1_static import Gradient
         self.h, self.radius = h, radius
         self.offset = np.array([float(offset[0]), float(offset[1])])
-        X, tets = p1.mesh_from_mujoco(dx, indent_xml(dx, "discrete", 1e-3, radius, (0.02, 1), (0.9, 0.95, 0.001, 0.5, 2)))
+        X, tets = slab_mesh(dx)
         tets = oriented(X, tets)
         enter, leave, box = grid_meshing(X, tets)
         self.top = ind.SIDES[2] / 2
@@ -289,14 +270,13 @@ class IpcIndent:
             import uipc
             fixed = uipc.view(geo.vertices().find(uipc.builtin.is_fixed))
             fixed[np.isclose(pos[:, 2], pos[:, 2].min())] = 1
-        tol = dict(TOL if tol is None else tol)
         enter()
         _HOOK = hook
         try:
             self.scene = gs.Scene(
                 sim_options=gs.options.SimOptions(dt=h, substeps=1, gravity=(0.0, 0.0, 0.0)),
                 coupler_options=gs.options.IPCCouplerOptions(
-                    contact_d_hat=d_hat, contact_friction_enable=False, enable_rigid_ground_contact=False, **tol),
+                    contact_d_hat=d_hat, contact_friction_enable=False, enable_rigid_ground_contact=False, **TOL),
                 show_viewer=False)
             self.slab = self.scene.add_entity(
                 gs.morphs.Box(pos=(0.0, 0.0, 0.0), size=tuple(float(s) for s in ind.SIDES)),
@@ -314,7 +294,6 @@ class IpcIndent:
         finally:
             leave()
             _HOOK = None
-            _CONFIG.clear()
         order = box["order"]
         self.X0 = X[order]
         inv = np.empty(len(X), int)
@@ -325,16 +304,15 @@ class IpcIndent:
         self.gradient = Gradient(self.X0, self.tets, "neohookean", c.E0 * E_ratio, c.NU)
         top = np.isclose(self.X0[:, 2], self.X0[:, 2].max())
         from p1_contact import top_triangles
-        tris = top_triangles(self.X0, self.tets, top)
+        tris = top_triangles(self.tets, top)
         r = np.hypot(self.X0[:, 0] - self.offset[0], self.X0[:, 1] - self.offset[1])
         self.tris = tris[(r[tris] < 0.02 + 2 * dx).any(1)]     # those the sphere can reach
         self.interior = np.flatnonzero(~top & ~np.isin(np.arange(len(X)), bottom))
         coupler = self.scene.sim.coupler
         (self.link,) = coupler._abd_data_by_link.keys()
         self.coupler = coupler
-        os_remove = __import__("os").remove
-        os_remove(obj)
-        os_remove(path.name)
+        os.remove(obj)
+        os.remove(path.name)
 
     def gap(self, x, centre):
         """The distance from the slab's top surface to the sphere (m): what IPC's barrier keeps."""
@@ -376,7 +354,6 @@ class IpcIndent:
                 rec[n] = (g[self.bottom_z].sum(), pull, z0 - zc, gap, inner)
                 if not np.isfinite(rec[n, 0]):
                     break
-        self.last_x = self.slab.get_verts_pos().reshape(-1, 3).cpu().numpy()
         return np.array([np.nanmean(rec[r], 0) for r in reads])
 
 

@@ -1,8 +1,9 @@
 """Step 1: the tofu's Young's modulus from the literature, each source through its own mechanics.
 
 Brookfield's ball test (NOTES.md) gives the peak force of a 25.4 mm sphere pressed 7 mm at 2 mm/s
-into five commercial tofus.  Neo-Hookean, the only one of the engines' materials that reaches
-7 mm (axisym_nl.py), has a force proportional to E at a fixed nu, so each tofu's modulus is
+into five commercial tofus.  Neo-Hookean (Genesis's explicit FEM; it reaches 7 mm, which
+Saint Venant-Kirchhoff does not, axisym_nl.py) has a force proportional to E at a fixed nu, so
+each tofu's modulus is
 
   E = E0 F_measured / F_neo-Hookean(7 mm; E0).
 

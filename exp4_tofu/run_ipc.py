@@ -1,9 +1,13 @@
 """Genesis 1.5.0's FEM through the IPC coupler (genesis_ipc.py): experiment 4a's free vibration
 and 4b's ball press, one point per parts file.
 
-  python run_ipc.py flow [--task i]        # E* on the (h, dx) grid; all points, or one
-  python run_ipc.py indent [--task i]      # the ball press
-  python run_ipc.py merge
+  python run_ipc.py flow [--task i]                # E* on the (h, dx) grid; all points, or one
+  python run_ipc.py indent [--task i]              # the ball press
+  python run_ipc.py count                          # the number of each
+  python run_ipc.py jello                          # the Jello cube, nominal and renormalized
+  python run_ipc.py dhat --dx DX --dhat D          # the press at another barrier width
+  python run_ipc.py press-timing --dx DX           # the press's wall time per step
+  python run_ipc.py lattice --dx DX [--ppe N]      # the statics with N contact points per edge
 
 The IPC path has no damping parameter, so the free vibration fits E* to the frequency alone,
 by the secant method on ln E*, and records the damping ratio the scheme then gives.  Its start
@@ -39,25 +43,23 @@ def flow_tasks():
 
 def fit_E(block, start, tol=1e-9, max_iter=8):
     """Solve omega(E*) = omega0 by the secant method on x = ln(E*/E); returns the best point's
-    (E*/E, zeta, |ln(omega / omega0)|, rollouts, q rmse)."""
+    (E*/E, zeta, |ln(omega / omega0)|, rollouts)."""
     w0 = c.omega0()
     t = block.steps * block.h
-    q_true = c.truth_q(t)
     pts = []
     x = start
     for k in range(max_iter):
         q = block.modal(np.exp(x))
         w, z = c.measure(t, q)
         r = np.log(w / w0) if np.isfinite(w) else np.nan
-        rmse = float(np.sqrt(np.mean((q - q_true) ** 2)) / c.amplitude() * w0)
-        pts.append((x, r, z, rmse))
+        pts.append((x, r, z))
         print(f"    E*/E {np.exp(x):.9f}: ln(w/w0) {r:+.2e}, zeta {z:.6f}", flush=True)
         if not np.isfinite(r) or abs(r) < tol:
             break
         slope = 0.5 if k == 0 else (pts[-1][1] - pts[-2][1]) / (pts[-1][0] - pts[-2][0])
         x = x - r / slope
-    x, r, z, rmse = min(pts, key=lambda p: abs(p[1]) if np.isfinite(p[1]) else np.inf)
-    return float(np.exp(x)), float(z), float(abs(r)), len(pts), rmse
+    x, r, z = min(pts, key=lambda p: abs(p[1]) if np.isfinite(p[1]) else np.inf)
+    return float(np.exp(x)), float(z), float(abs(r)), len(pts)
 
 
 def run_flow_point(task):
@@ -71,15 +73,9 @@ def run_flow_point(task):
     T, z_theory = gi.backward_euler_time_factor(h)
     block = gi.IpcBlock(dx, h)
     print(f"{arm} dx {dx * 1e3:.3f} mm, h {h * 1e3:.4f} ms", flush=True)
-    E, Z, misfit, n, rmse = fit_E(block, np.log(S * T))
-    q = block.modal(1.0)
-    t = block.steps * h
-    w_nom, z_nom = c.measure(t, q)
-    rmse_nom = float(np.sqrt(np.mean((q - c.truth_q(t)) ** 2)) / c.amplitude() * c.omega0())
+    E, Z, misfit, n = fit_E(block, np.log(S * T))
     row = {"arm": arm, "dx": dx, "h": h, "E_ratio": E, "zeta": Z, "misfit": misfit, "nfev": n,
-           "S_theory": S, "time_theory": [T, z_theory], "nominal": [w_nom, z_nom],
-           "q_rmse": {"nominal": rmse_nom, "fitted": rmse}, "tol": block.tol, "integrator": block.integrator,
-           "seconds": time.time() - t0}
+           "S_theory": S, "time_theory": [T, z_theory], "tol": gi.TOL, "seconds": time.time() - t0}
     os.listdir(FLOW_PARTS.parent)
     FLOW_PARTS.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(row, indent=1))
@@ -90,7 +86,7 @@ INDENT_STEPS = (5e-4, 1e-3, 2e-3)
 
 
 def indent_tasks():
-    """(arm, dx, h, depths): every cell size at three steps to 2.5 mm, then the 5 and 3.3 mm
+    """(arm, dx, h, kind): every cell size at three steps to 2.5 mm, then the 5 and 3.3 mm
     cells to Brookfield's 7 mm at 1 ms; the coarsest first."""
     out = [("gs_ipc", dx, h, "std") for dx in DXS for h in INDENT_STEPS]
     out += [("gs_ipc", dx, 1e-3, "deep") for dx in (0.005, 0.01 / 3)]
@@ -206,24 +202,14 @@ def lattice_check(dx, ppe, depths=(0.25e-3, 0.5e-3, 0.75e-3, 1e-3)):
     return [P.indent(d) for d in depths]
 
 
-def merge():
-    for parts, name in ((FLOW_PARTS, "ipc_flow.json"), (INDENT_PARTS, "ipc_indent.json")):
-        rows = [json.loads(p.read_text()) for p in sorted(parts.glob("*.json"))]
-        (c.RESULTS / name).write_text(json.dumps(rows, indent=1))
-        print("merged", len(rows), "into", name)
-
-
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=("flow", "indent", "jello", "lattice", "press-timing", "dhat", "merge", "count"))
+    ap.add_argument("what", choices=("flow", "indent", "jello", "lattice", "press-timing", "dhat", "count"))
     ap.add_argument("--dhat", type=float)
     ap.add_argument("--dx", type=float)
     ap.add_argument("--ppe", type=int, default=24)
     ap.add_argument("--task", type=int, action="append")
     args = ap.parse_args()
-    if args.what == "merge":
-        merge()
-        return
     if args.what == "jello":
         jello()
         return

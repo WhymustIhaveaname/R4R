@@ -69,7 +69,7 @@ def h_column(arm, rows):
     e = 100 * np.array([r["E_ratio"] / r["S_theory"] - 1 for r in rows])
     z = 100 * np.array([r["zeta"] / c.ZETA0 - 1 for r in rows])
     col = {"title": LABEL[arm], "h": h, "groups": np.array([key(r["dx"]) for r in rows]),
-           "rows": [(e, (e1, e2)), (z, (z1, z2))], "rmse": np.zeros(len(rows))}
+           "rows": [(e, (e1, e2)), (z, (z1, z2))]}
     if not scheme.startswith("backward"):
         hm = h.max() * 1.1
         col["h_max"] = hm

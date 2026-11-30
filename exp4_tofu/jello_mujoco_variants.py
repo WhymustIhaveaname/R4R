@@ -7,8 +7,9 @@ continuum's sway constant C), three more variants:
   euler       dof="full", the same 10-cell mesh, integrator="Euler": symplectic Euler with the
               beta K damping taken explicitly.  S is jello_sim's (P1, equal vertex masses);
               T and beta* are symplectic Euler's; h must keep w_max^2 h (h + 2 beta*) <= 4.
-  trilinear   dof="trilinear": 8 nodes for the whole cube, the base's 4 pinned; discrete.
-  quadratic   dof="quadratic": 27 nodes, the base's 9 pinned; discrete.
+  trilinear   dof="trilinear", one cell (cellcount 1): 8 nodes for the whole cube, the base's 4
+              pinned; discrete.
+  quadratic   dof="quadratic", one cell: 27 nodes, the base's 9 pinned; discrete.
 
 For the interpolated two, S is not the P1 one.  MuJoCo's own mass matrix and the tangent of its
 elastic force at rest (linearize) give the model's modes at E / rho = 1; the sway is the mode
@@ -200,7 +201,7 @@ def w_unstable_discrete(h, beta):
     return np.sqrt(4 / (h * (-2 * beta - h))) if -2 * beta - h > 0 else np.inf
 
 
-def run_interp(variant, E, beta, h, vec, duration=1.5, series=False):
+def run_interp(variant, E, beta, h, vec, duration=1.5):
     """(f_n Hz, zeta) of an interpolated cube started in its own sway (node vector vec)."""
     m = mujoco.MjModel.from_xml_string(xml(variant, E, beta, h))
     d = mujoco.MjData(m)
@@ -216,12 +217,10 @@ def run_interp(variant, E, beta, h, vec, duration=1.5, series=False):
         mujoco.mj_step(m, d)
         q[j] = w @ (d.qpos - m.qpos0)
     wn, z = js.measure_at(steps * h, q, 2 * np.pi * js.F_VIDEO)
-    if series:
-        return wn / (2 * np.pi), z, steps * h, q
     return wn / (2 * np.pi), z
 
 
-def run_euler(E, beta, h, X, shape, duration=1.5, series=False):
+def run_euler(E, beta, h, X, shape, duration=1.5):
     """jello_sim.run, copied, on the Euler model: started in the P1 sway, read on its shape."""
     m = mujoco.MjModel.from_xml_string(xml("euler", E, beta, h))
     d = mujoco.MjData(m)
@@ -239,10 +238,8 @@ def run_euler(E, beta, h, X, shape, duration=1.5, series=False):
         mujoco.mj_step(m, d)
         q[j] = np.sum(w * (d.qpos[qadr] - m.qpos0[qadr]))
     if not np.all(np.isfinite(q)):
-        return (np.nan, np.nan, steps * h, q) if series else (np.nan, np.nan)
+        return np.nan, np.nan
     wn, z = js.measure_at(steps * h, q, 2 * np.pi * js.F_VIDEO)
-    if series:
-        return wn / (2 * np.pi), z, steps * h, q
     return wn / (2 * np.pi), z
 
 
@@ -274,16 +271,16 @@ class Setup:
             return symplectic_euler(self.w, js.ZETA_VIDEO, h)
         return js.backward_euler(self.w, js.ZETA_VIDEO, h)
 
-    def run(self, E, beta, h, duration=1.5, series=False):
+    def run(self, E, beta, h, duration=1.5):
         if self.variant == "euler":
-            return run_euler(E, beta, h, self.X, self.shape, duration, series)
-        return run_interp(self.variant, E, beta, h, self.vec, duration, series)
+            return run_euler(E, beta, h, self.X, self.shape, duration)
+        return run_interp(self.variant, E, beta, h, self.vec, duration)
 
-    def pair(self, h, duration=1.5, series=False):
+    def pair(self, h, duration=1.5):
         """The nominal run (E, beta) and the renormalized one (E S T(h), beta*)."""
         T, beta_star = self.counterterms(h)
-        return (self.run(self.E, self.beta, h, duration, series),
-                self.run(self.E * self.S * T, beta_star, h, duration, series), T, beta_star)
+        return (self.run(self.E, self.beta, h, duration),
+                self.run(self.E * self.S * T, beta_star, h, duration), T, beta_star)
 
 
 def main():

@@ -2,7 +2,6 @@
 
   python run_indent.py --count
   python run_indent.py --task i      # a Slurm array index
-  python run_indent.py --merge
 
 Each point records the force at every depth of indentation.DEPTHS with the nominal E.  Genesis's
 explicit FEM couples through the legacy coupler, its implicit FEM through SAP.  MuJoCo's Euler
@@ -24,7 +23,7 @@ STEPS = (2.5e-4, 5e-4, 1e-3, 2e-3)
 GS_FRACTIONS = (0.25, 0.5, 0.85)   # of the explicit FEM's stability limit at rest
 CONTACTS = {"default": dict(solref=(0.02, 1.0), solimp=(0.9, 0.95, 0.001, 0.5, 2)),
             "hard": dict(solref=(0.002, 1.0), solimp=(0.99, 0.99, 0.001, 0.5, 2))}
-MJ_EULER_H = 4.5e-5   # s, on 5 mm cells: 0.026x real time on one core
+MJ_EULER_H = 4.5e-5   # s, on 5 mm cells: 0.017x real time on one core
 
 
 def tasks():
@@ -61,13 +60,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--count", action="store_true")
     ap.add_argument("--task", type=int)
-    ap.add_argument("--merge", action="store_true")
     args = ap.parse_args()
-    if args.merge:
-        rows = [json.loads(p.read_text()) for p in sorted(PARTS.glob("*.json"))]
-        (c.RESULTS / "indent.json").write_text(json.dumps(rows, indent=1))
-        print("merged", len(rows))
-        return
     if args.count:
         print(len(tasks()))
         return
