@@ -43,7 +43,8 @@ GT 是这个模型最准的仿真: 二次四面体算出 25 Hz 以下的 7 个�
 - 自由振动很准: 重整化以后什么都不拟合, sway 的频率和阻尼就能对上视频.
 - 压球的误差几乎全来自网格离散, 压得越深, 网格越细, 误差越小. 力随球心位置变化: 浅压时最多 73%, 压到 7 mm 时变化只有 1% 左右.
 - explicit 和 implicit 的误差几乎全来自网格, 时间步长几乎不影响.
-- 最推荐 Genesis FEM explicit, 如果一定要用 MuJoCo, 推荐 trilinear. Genesis FEM implicit 慢一些, 但接触建模更好, 阻尼能调两个. 不推荐 MPM 和 PBD.
+- 最推荐 Genesis FEM explicit, 如果一定要用 MuJoCo, 推荐 trilinear. Genesis FEM implicit 慢一些, 但接触建模更好, 阻尼能调两个.
+- 不要用 Genesis 的 MPM 和 PBD: MPM 有很多可调的东西会影响结果, 而 Genesis 是最愚蠢的默认模式; PBD Genesis 实现错了 (见第 5 节).
 
 ## 2. 重整化
 
@@ -198,8 +199,16 @@ GT 是这个模型最准的仿真: 二次四面体算出 25 Hz 以下的 7 个�
 - Genesis 的 legacy coupler 默认 `coup_softness` 为 2 mm, 和压深一样厚. 要设成 1e-5 m.
 - Genesis 每步把被驱动的球放回指定位置, 但一步之内板会把球推回去. 球取豆腐的密度时, 力会低 20%. 要用 1e7 kg/m³ 的球.
 - Genesis 默认把碰撞网格简化到 500 个面 (`decimate`, 由 `convexify` 隐含). 要加 `decimate=False`.
-- Genesis 的 PBD 体积约束, 修正量多乘了一次 $|\nabla C|^2$, 所以实际不起作用.
 - Genesis 1.5.0 在 CPU 上每个进程只用一个线程.
 - Genesis 默认给只有一个 slide 或 hinge dof 的 link 加 0.1 的 armature. 球只带竖直的 slide joint, 所以 z 向的惯量是质量加 0.1, 从速度变化读力要乘这个惯量, 不是质量. MPM 和 PBD 之前按质量读, 低了 0.12% 到 0.16%; 已有结果乘 (质量 + 0.1)/质量 修正, 没有重跑.
 - Genesis 的 IPC coupler 把 FEM 交给 libuipc 算: 材料固定是 libuipc 的 stable neo-Hookean, Genesis 的阻尼选项传不进去, 也不能固定顶点或设初速度.
 - IPC 的 Newton 容差默认 `velocity_tol` = 0.05 m/s, 对豆腐太松: 压球力差 40% 到 60%. 接触距离 `d_hat` 默认 1 cm, 不能用; 1e-5 m 仍留下 8 μm 的间隙, 压 0.25 mm 时力高 4%, 要 2e-6 m.
+- Genesis 的 MPM 只有显式的 MLS-MPM (最愚蠢的默认配置).
+  - 速度每步从粒子传到网格再传回粒子, 每次都抹掉一点运动. 这个阻尼约为 $8.5\times10^{3}\,\Delta x^4/h$ (s, m), 没有参数能关掉, $h$ 只能拿来凑阻尼.
+  - 接触算在网格节点上, 球最多提前一个格子碰到豆腐. 用真实的 $E$ 时, 压球的力低 18% 到 69%.
+  - 太慢: 压球只有 5 mm 网格快于实时的 0.01 倍.
+- Genesis 的 PBD 不是 XPBD: 它不保留拉格朗日乘子 $\lambda$, 所以 compliance $\alpha$ 不是刚度.
+  - 刚度由每步的迭代次数 (4) 和松弛系数 (0.1) 决定. 迭代越多越硬, 迭代到收敛就是刚体. 怎么调 $\alpha$ 都得不到给定 $E$ 的弹性体.
+  - 体积约束的修正量多乘了一次 $|\nabla C|^2$ (1 cm 网格上约 $10^{-10}$ m⁴), 所以不起作用, 豆腐只是一张沿四面体边的弹簧网.
+  - 阻尼约为 $\omega h/2$, 没有参数; 10 mm 网格上最大 0.043, 不到豆腐的 0.10.
+  - 改法: 每条边存一个 $\lambda$, 每个子步清零, 每次迭代 $\Delta\lambda = (-C - \tilde\alpha\lambda)/(w_1 + w_2 + \tilde\alpha)$, $\lambda \mathrel{+}= \Delta\lambda$, $\tilde\alpha = \alpha/h^2$; 体积约束去掉多乘的 $|\nabla C|^2$.
