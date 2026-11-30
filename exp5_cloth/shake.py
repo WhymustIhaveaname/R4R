@@ -29,8 +29,11 @@ SETTLE = 1.0
 OUT = C.RESULTS / "shake_mj"
 
 
-def run(k, h, kind="grid", arm="both", D_ratio=1.0, rho_a=coltraro.DENSITY["polyester"],
-        t_end=None, connect_tc=None):
+def build(k, h, kind="grid", arm="both", D_ratio=1.0, rho_a=coltraro.DENSITY["polyester"],
+          t_end=None, connect_tc=None):
+    """The cloth hanging from its two mocap corners at the take's first frame, settled.
+    Returns m, d, the take (t from 0, P), the corners' mocap ids, the markers' vertices, their
+    rest positions and their dofs."""
     t_data, P, _ = coltraro.load(TAKE)
     t_data = t_data - t_data[0]
     if t_end is not None:
@@ -67,15 +70,26 @@ def run(k, h, kind="grid", arm="both", D_ratio=1.0, rho_a=coltraro.DENSITY["poly
         mujoco.mj_step(m, d)
     m.dof_damping[:] = 0.0
     d.qvel[:] = 0.0
+    return m, d, t_data, P, mid, marker_ids, world, q
+
+
+def drive(d, mid, t_data, P, t):
+    """The two corners at time t, interpolated linearly in the take."""
+    for i, c in enumerate((0, 4)):
+        d.mocap_pos[mid[i]] = [np.interp(t, t_data, P[:, c, a]) for a in range(3)]
+
+
+def run(k, h, kind="grid", arm="both", D_ratio=1.0, rho_a=coltraro.DENSITY["polyester"],
+        t_end=None, connect_tc=None):
+    m, d, t_data, P, mid, marker_ids, world, q = build(k, h, kind, arm, D_ratio, rho_a, t_end, connect_tc)
     out = np.zeros((len(t_data), len(marker_ids), 3))
     out[0] = world[marker_ids] + d.qpos[q[marker_ids]]
     t0 = time.time()
-    t_sim, j = 0.0, 1
+    j = 1
     n_steps = int(np.ceil(t_data[-1] / h))
     for s in range(n_steps):
         t_next = (s + 1) * h
-        for i, c in enumerate((0, 4)):
-            d.mocap_pos[mid[i]] = [np.interp(t_next, t_data, P[:, c, a]) for a in range(3)]
+        drive(d, mid, t_data, P, t_next)
         mujoco.mj_step(m, d)
         x = world[marker_ids] + d.qpos[q[marker_ids]]
         while j < len(t_data) and t_data[j] <= t_next + 1e-12:
@@ -85,8 +99,9 @@ def run(k, h, kind="grid", arm="both", D_ratio=1.0, rho_a=coltraro.DENSITY["poly
             out[j:] = np.nan
             break
     wall = time.time() - t0
+    nx = 4 * k
     return t_data, out, dict(k=k, h=h, kind=kind, arm=arm, D_ratio=D_ratio, dx=WIDTH / nx,
-                             nvert=len(pts), wall=wall, speed=t_data[-1] / wall)
+                             nvert=len(world), wall=wall, speed=t_data[-1] / wall)
 
 
 if __name__ == "__main__":
