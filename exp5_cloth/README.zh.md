@@ -12,7 +12,7 @@
 | 数值实验 | 对应的真实数据 |
 |---|---|
 | **Pilot, 布条和挂着的布**: 布条夹住一端, 无重力, 自由振动, 由弯曲模态定 $D^\star$. 布的上边夹住, 有重力, 由摆动模态定 MuJoCo edge equality 的 `solref` 和空气阻力的 `inertiabox`. 视频 (运动放大): [`results/video_pilot.mp4`](results/video_pilot.mp4). | 无, 只和同一网格的线性理论及连续体比. |
-| **拿起**: 30×30 cm 的洗碗布平铺在无摩擦的桌上, 夹爪夹住一条边, 平着提起 1 cm. 离开桌面的那段是 heavy elastica. 比抬起的布下面的面积, 参考是解析解. 视频: [`results/video_lift.mp4`](results/video_lift.mp4). | **弯曲长度**: 纺织业的 cantilever 测试 (Peirce) 量的是同一个平衡; 棉布和毛巾布的弯曲刚度 (Szymańska 2025; Tania 2021; Krasteva 2015). |
+| **拿起**: 30×30 cm 的洗碗布平铺在无摩擦的桌上, 夹爪夹住一条边, 平着提起 1 cm. 离开桌面的那段是 heavy elastica. 比抬起的布下面的面积, 参考是解析解. 视频: [`results/video_lift.mp4`](results/video_lift.mp4), 夹爪从桌面升到 1 cm, 每一帧是那个高度上的平衡. | **弯曲长度**: 纺织业的 cantilever 测试 (Peirce) 量的是同一个平衡; 棉布和毛巾布的弯曲刚度 (Szymańska 2025; Tania 2021; Krasteva 2015). |
 | **悬垂**: 同一块布放在直径 21 cm 的无摩擦圆台中央, 布的中心固定, 自然垂下. 比悬垂系数, 取多次摆放的平均. 视频: [`results/video_drape.mp4`](results/video_drape.mp4). | **悬垂**: Garcia-Camacho et al. 的方法, 同样的圆台; Household Cloth Object Set 三块抹布的悬垂比, Coltraro 四种布料的悬垂刚度. |
 
 ## 1. 模拟方法

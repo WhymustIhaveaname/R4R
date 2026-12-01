@@ -4,7 +4,8 @@ The runs keep their frames in results/video/*.npz (runs/video_pilot.py, runs/vid
 through the same scripts and engines/genesis_static.py ... --video): the triangles, the held vertices, every
 frame's time and vertex positions.  Each is drawn in MuJoCo's renderer, the cloth a flex whose vertices are set
 frame by frame, with the clamp, the table and the jaws, or the disc, around it.  The panels share one clock, each
-showing its run's last frame from the time it ends; the last frame is held HOLD seconds.  The pilot's motion, well
+showing its run's last frame from the time it ends; the last frame is held HOLD seconds.  The lift is no motion in
+time but the equilibrium at each height of the jaws as they rise (its runs' "jaws"), PATH_DT a frame.  The pilot's motion, well
 under a millimetre, is magnified (MOTION), by one factor for the three methods, given at the top.
 
   python plots/video.py [pilot lift drape]       # results/video_{pilot,lift,drape}.mp4
@@ -30,6 +31,7 @@ from figures import gif_font  # noqa: E402
 DATA = C.RESULTS / "video"
 PW, PH, TOP = 640, 400, 52       # px: a panel, the strip of text over the panels
 FPS, HOLD = 25, 1.5              # the video's frames per second; s the last frame is held
+PATH_DT = 0.1                    # s a frame of the lift is shown: each an equilibrium, at one height of the jaws
 METHODS = {"mj_membrane": "MuJoCo, flex discrete", "mj_edge": "MuJoCo, flex edge equality",
            "gs": "Genesis FEM cloth, IPC coupler"}
 VIDEOS = {"pilot": ("strip", "sheet"), "lift": ("lift",), "drape": ("drape",)}      # a row of panels per kind
@@ -126,16 +128,20 @@ def row(kind):
         mag = float(f"{MOTION[kind] / max(np.abs(v - v[0]).max() for v in x.values()):.2g}")
         x = {mt: v[0] + mag * (v - v[0]) for mt, v in x.items()}
         text += f", motion × {mag:g}"
-    panels = [panel(kind, x[mt], r["t"], r["tris"], r["held"], float(r["table_z"]) if "table_z" in r else 0.0,
+    t = {mt: r["t"] if "t" in r else PATH_DT * np.arange(len(r["x"])) for mt, r in runs.items()}
+    panels = [panel(kind, x[mt], t[mt], r["tris"], r["held"], float(r["table_z"]) if "table_z" in r else 0.0,
                     METHODS[mt]) for mt, r in runs.items()]
-    return panels, text
+    return panels, text, r0["jaws"] if "jaws" in r0 else None
 
 
 def video(name):
     rows = [row(kind) for kind in VIDEOS[name]]
-    end = max(t[-1] for panels, _ in rows for t, _ in panels)
-    text = ("The pilot: " + "; ".join(f"{TITLE[k]}, {txt}" for k, (_, txt) in zip(VIDEOS[name], rows))
+    end = max(t[-1] for panels, _, _ in rows for t, _ in panels)
+    text = ("The pilot: " + "; ".join(f"{TITLE[k]}, {txt}" for k, (_, txt, _) in zip(VIDEOS[name], rows))
             if len(rows) > 1 else f"The {name}, {rows[0][1]}")
+    jaws = rows[0][2]
+    if jaws is not None:
+        text += ": the equilibrium at each height of the jaws"
     Wd, Hd = 3 * PW, TOP + len(rows) * PH
     out = C.RESULTS / f"video_{name}.mp4"
     ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{Wd}x{Hd}",
@@ -146,13 +152,15 @@ def video(name):
     for j in range(n + int(round(HOLD * FPS))):
         tau = min(j, n - 1) / FPS
         img = Image.new("RGB", (Wd, Hd), (246, 246, 244))
-        for r, (panels, _) in enumerate(rows):
+        for r, (panels, _, _) in enumerate(rows):
             for c, (t, images) in enumerate(panels):
                 i = max(0, int(np.searchsorted(t, tau + 1e-9, "right")) - 1)
                 img.paste(Image.fromarray(images[i]), (c * PW, TOP + r * PH))
         draw = ImageDraw.Draw(img)
         draw.text((18, 12), text, font=font, fill=(30, 30, 30))
-        draw.text((Wd - 18, 14), f"t = {tau:.2f} s", font=small, fill=(60, 60, 60), anchor="ra")
+        clock = (f"jaws {1e3 * jaws[min(int(tau / PATH_DT + 1e-9), len(jaws) - 1)]:.1f} mm up" if jaws is not None
+                 else f"t = {tau:.2f} s")
+        draw.text((Wd - 18, 14), clock, font=small, fill=(60, 60, 60), anchor="ra")
         ff.stdin.write(img.tobytes())
     ff.stdin.close()
     ff.wait()

@@ -18,7 +18,8 @@ Both: the alternating mesh, n x n cells, self-contact off, d_hat = 1 mm, eps_v =
 
   python engines/genesis_static.py lift --n 30 --k 0.8 --mu 0     # results/static_gs/lift_n30_k0.8_mu0.json
   python engines/genesis_static.py drape --n 30 --k 0.45 --seed 3   # results/static_gs/drape_n30_k0.45_s3.json
-  ... --video                 # and every step's positions, results/video/gs_{lift,drape}.npz (plots/video.py)
+  ... --video     # for plots/video.py, results/video/gs_{lift,drape}.npz: the drape's every step; the lift as the
+                  # jaws rise from the table, the equilibrium at each of LIFT_STEPS heights in turn (lift_path)
 """
 
 import argparse
@@ -153,6 +154,35 @@ def lift(n, k, mu=C.MU_TABLE, frames=None):
                 wall=wall, tris=tris, held=held)
 
 
+LIFT_STEPS = 20
+
+
+def lift_path(n, k, mu=C.MU_TABLE):
+    """The lift as the jaws rise from the table to Z_LIFT: the rag flat on it, then the equilibrium with the held strip
+    at each of LIFT_STEPS heights in turn, each solved from the last.  The table has no friction, so the last is the
+    lift's own equilibrium, whatever the path.  (heights, positions)."""
+    import genesis as gs
+    from engines import genesis_ipc_cloth as G
+    G.init()
+    pts, tris = meshes.make("alternating", C.RAG_SIDE, C.RAG_SIDE, n, n)
+    pts = pts.copy()
+    z0 = C.RAG_RADIUS + 1.05 * D_HAT
+    pts[:, 2] = z0
+    held = pts[:, 0] <= JAW + 1e-9
+    heights = Z_LIFT * np.arange(LIFT_STEPS + 1) / LIFT_STEPS
+    frames = [pts.copy()]
+    for z in heights[1:]:
+        target = pts[held].copy()
+        target[:, 2] += z
+        sc, ent, _ = scene(pts, tris, k, fixed=held, fixed_pos=target, rigid=[(gs.morphs.Plane(), mu ** 2)],
+                           start=frames[-1])
+        x, move, steps = settle(sc, ent)
+        G.release(sc)
+        frames.append(x)
+        print(f"jaws at {z * 1e3:.2f} mm: {steps} steps, last move {move:.1e} m", flush=True)
+    return heights, frames, tris, held
+
+
 def drape_mesh(n):
     """The rag centred on the disc's axis, flat at z = 0, and the vertex nearest the axis."""
     pts, tris = meshes.make("alternating", C.RAG_SIDE, C.RAG_SIDE, n, n)
@@ -216,6 +246,13 @@ if __name__ == "__main__":
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     frames = [] if a.video else None
+    if a.what == "lift" and a.video:
+        heights, frames, tris, held = lift_path(a.n, a.k, C.MU_TABLE if a.mu is None else a.mu)
+        (C.RESULTS / "video").mkdir(exist_ok=True)
+        np.savez_compressed(C.RESULTS / "video" / "gs_lift.npz", tris=tris, held=held, x=np.array(frames, np.float32),
+                            jaws=heights, n=a.n)
+        print("lift path", len(frames), "frames")
+        sys.exit()
     if a.what == "lift":
         info = lift(a.n, a.k, frames=frames) if a.mu is None else lift(a.n, a.k, a.mu, frames=frames)
         name = tag(a.what, a.n, a.k, a.mu)
