@@ -67,7 +67,7 @@ GT 是这个模型最准的解: 连续体的布在自重张力下的面外模态
 
 **悬垂.** 布放在 21 cm 的圆台上, 圆台无摩擦, 布的中心固定. 布垂下来有不止一种褶法 (4 到 12 个褶), 不同褶法的悬垂系数差 4% 到 10%; 而在同一种褶法上, 悬垂系数几乎不随 $\kappa$ 变 ($\kappa \approx 0.4\,(D/2)$ 处, $\kappa$ 变 1%, 系数只变 0.06%). 所以像实测那样读多次摆放的平均: 每次摆放, 每个顶点从 0 到 0.1 mm 的随机高度落下. 平均悬垂系数 $\propto \kappa^{1/3}$ (垂下的部分只在离圆台边缘一个弯曲长度 $(D/\rho_A g)^{1/3}$ 以内弯; 5 mm 和 1 cm 网格实测的指数是 0.35 和 0.36). $\kappa^\star$ 是让平均悬垂系数等于参考的那个, 参考是 5 mm 网格配布条的 $\kappa^\star$, 理论用布条的. 结果是 1 cm 网格低 33%, 12.5 mm 网格高 4%, 15 mm 网格高 40%, 统计误差 2% 到 4%: 点穿过理论, 不跟着理论走. 布在圆台边缘要在一个弯曲长度 (1.4 cm) 之内转过 90°, 这些格子和它一样大, 布条的 counterterm 管不了. 更细的网格太慢: 5 mm 网格一次摆放要独占 GPU 4 到 5 分钟, 一个网格要几十次摆放.
 
-<p align="center"><img src="results/fig_flow_gs.png" alt="Genesis, pilot" height="300"> <img src="results/fig_lift_gs.png" alt="Genesis, lift" height="300"> <img src="results/fig_drape_gs.png" alt="Genesis, drape" height="300"></p>
+<p align="center"><img src="results/fig_flow_gs.png" alt="Genesis, pilot" width="32%"> <img src="results/fig_lift_gs.png" alt="Genesis, lift" width="32%"> <img src="results/fig_drape_gs.png" alt="Genesis, drape" width="32%"></p>
 
 ### 2.2 MJWarp flex, `discrete`
 
@@ -77,7 +77,7 @@ GT 是这个模型最准的解: 连续体的布在自重张力下的面外模态
 
 **悬垂.** 实验和读法同 2.1: 圆台无摩擦, 布的中心固定, 读多次摆放的平均. MJWarp 跑不了这个实验 (第 3 节), 用 MuJoCo (float64) 跑. 顶点质量按面积分配: 用相等的质量, 圆台外沿的顶点偏重, 15 mm 网格的悬垂系数低 13% 到 18%. 参考是 6 mm 网格配布条的 $D^\star$, 理论用同样质量的布条. 结果是 7.5 mm 网格高 23%, 1 cm 和 12.5 mm 网格低 36% 和 38%, 15 mm 网格高 17%. 在 1 cm 和更粗的网格上, 平均悬垂系数不随刚度单调变, 同一网格不同摆放相差 10% 到 20%. 和 Genesis 一样, 验证不了.
 
-<p align="center"><img src="results/fig_flow_mjw_discrete.png" alt="MJWarp discrete, strip" height="215"> <img src="results/fig_lift_mjw_discrete.png" alt="MJWarp discrete, lift" height="215"> <img src="results/fig_drape_mj_discrete.png" alt="MuJoCo discrete, drape" height="215"></p>
+<p align="center"><img src="results/fig_flow_mjw_discrete.png" alt="MJWarp discrete, strip" width="46%"> <img src="results/fig_lift_mjw_discrete.png" alt="MJWarp discrete, lift" width="25%"> <img src="results/fig_drape_mj_discrete.png" alt="MuJoCo discrete, drape" width="25%"></p>
 
 ### 2.3 MJWarp flex, edge equality
 
@@ -87,9 +87,9 @@ GT 是这个模型最准的解: 连续体的布在自重张力下的面外模态
 
 **悬垂.** 同 2.2. 每个网格上平均悬垂系数都随刚度单调变 (指数 0.31 到 0.43), 不同摆放只差 1% 左右. 7.5 mm 网格和理论相差 0.6%, 在 1% 的统计误差以内; 但 1 cm 和 12.5 mm 网格低 35% 和 25%, 15 mm 网格高 9%. 只有最细的两个网格 (7.5 mm 和 6 mm) 互相一致, 所以只能说 7.5 mm 以下也许成立.
 
-<p align="center"><img src="results/fig_flow_mjw_edge.png" alt="MJWarp edge equality, strip" height="215"> <img src="results/fig_flow_mjw_solref.png" alt="MJWarp, solref" height="215"> <img src="results/fig_flow_mjw_inertiabox.png" alt="MJWarp, inertiabox" height="215"></p>
+<p align="center"><img src="results/fig_flow_mjw_edge.png" alt="MJWarp edge equality, strip" width="46%"> <img src="results/fig_flow_mjw_solref.png" alt="MJWarp, solref" width="25%"> <img src="results/fig_flow_mjw_inertiabox.png" alt="MJWarp, inertiabox" width="25%"></p>
 
-<p align="center"><img src="results/fig_lift_mjw_edge.png" alt="MJWarp edge equality, lift" height="300"> <img src="results/fig_drape_mj_edge.png" alt="MuJoCo edge equality, drape" height="300"></p>
+<p align="center"><img src="results/fig_lift_mjw_edge.png" alt="MJWarp edge equality, lift" width="25%"> <img src="results/fig_drape_mj_edge.png" alt="MuJoCo edge equality, drape" width="25%"></p>
 
 ## 3. 引擎的坑
 
