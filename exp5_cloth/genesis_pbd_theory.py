@@ -29,7 +29,7 @@ Two consequences for the bending.
   2. At alpha = 0 the projection is linear, dp = -r w psi grad psi / S, which with equal masses does not depend on m:
      a step is z' = (I - r G)^n_b (2 z - z_prev), G = sum_e (Pi b_e)(Pi b_e)^T / |Pi b_e|^2 (b_e = grad psi_e, Pi the
      free particles).  A mode of G with eigenvalue mu has lambda^2 - 2 p lambda + p = 0, p = (1 - r mu)^n_b, as in
-     exp4_tofu/pbd_linear.py.  The hinge is a spring k_e = r m / (h^2 |b_e|^2).  A plate of rigidity D is the hinge
+     exp4_tofu/theory/pbd_linear.py.  The hinge is a spring k_e = r m / (h^2 |b_e|^2).  A plate of rigidity D is the hinge
      energy sum_e (k_e / 2) psi_e^2 with k_e = D |e|^2 / A_e (A_e the two triangles' area): on an equilateral mesh of
      side l, k_e = 2 D / sqrt(3), isotropic (checked numerically, a cylinder at 0 to 90 degrees, to 0.3 %).  There
      |b_e|^2 = 16 / (3 l^2) and m = rho_A sqrt(3) l^2 / 2, so D_eff = 9 r rho_A l^4 / (64 h^2).  The rigidity is

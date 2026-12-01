@@ -212,3 +212,34 @@ GT 是这个模型最准的仿真: 二次四面体算出 25 Hz 以下的 7 个�
   - 体积约束的修正量多乘了一次 $|\nabla C|^2$ (1 cm 网格上约 $10^{-10}$ m⁴), 所以不起作用, 豆腐只是一张沿四面体边的弹簧网.
   - 阻尼约为 $\omega h/2$, 没有参数; 10 mm 网格上最大 0.043, 不到豆腐的 0.10.
   - 改法: 每条边存一个 $\lambda$, 每个子步清零, 每次迭代 $\Delta\lambda = (-C - \tilde\alpha\lambda)/(w_1 + w_2 + \tilde\alpha)$, $\lambda \mathrel{+}= \Delta\lambda$, $\tilde\alpha = \alpha/h^2$; 体积约束去掉多乘的 $|\nabla C|^2$.
+
+## 6. 代码
+
+脚本直接运行, 如 `python plots/plot_flow.py`; 参数见各文件开头. 数据和图在 `results/`, 文献在 `papers/`.
+
+- `theory/`: 理论和参考解, 不跑引擎.
+  - `common.py`, `ritz.py`: 自由振动的块和它在连续体里的模态; 拟合 $E^\star$ 和 $\zeta^\star$ 的公用函数.
+  - `counterterms.py`: 各时间格式的修正项, 符号推导 (第 2 节的公式).
+  - `p1.py`, `p2.py`: 空间离散自己的模态. 线性四面体是 MuJoCo 和 Genesis 的 FEM 的单元; 二次四面体给果冻块的参考解.
+  - `indentation.py`, `axisym.py`, `axisym_nl.py`: 压球, 和它的连续体解 (轴对称, 大变形).
+  - `p1_contact.py`, `p1_static.py`: 压球在线性四面体网格上的静力解.
+  - `pbd_linear.py`, `mpm_linear.py`: Genesis 的 PBD 和 MPM 一步的线性化.
+- `calibration/`: 真实参数 (第 4 节).
+  - `calibrate.py`: 豆腐的 $E$, 由文献.
+  - `video_modes.py`, `jello_model.py`, `sysid.py`: 果冻块. 视频里的模态频率; 由频率得 $E/\rho$; 由视频辨识 $E$ 和阻尼.
+- `engines/`: 两个引擎里的模型.
+  - `mujoco_sim.py`, `genesis_sim.py`, `genesis_ipc.py`: 块和压球. MuJoCo flex; Genesis 的 FEM, MPM, PBD; Genesis 的 IPC coupler.
+  - `jello_sim.py`, `jello_mujoco_variants.py`, `genesis_jello.py`: 果冻块. MuJoCo flex; MuJoCo 的其它 flex; Genesis 的四种方法. 直接运行就出各自的结果.
+  - `speed_accuracy_mujoco.py`, `speed_accuracy_genesis.py`: 速度和精度对比用的模型.
+- `runs/`: 跑引擎, 结果写进 `results/`.
+  - `run_flow.py`, `flow_mujoco_variants.py`: 自由振动, $(h, \Delta x)$ 网格上的 $E^\star$ 和 $\zeta^\star$.
+  - `run_indent.py`, `run_indent_particles.py`, `run_deep_implicit.py`: 压球. FEM; MPM 和 PBD, 连同 Brookfield; implicit FEM 压到 7 mm.
+  - `run_indent_position.py`: 压点的位置 (第 3 节).
+  - `run_ipc.py`: IPC coupler 的三个测试.
+  - `pluck.py`: 速度和精度.
+- `plots/`: 图和视频.
+  - `plot_flow.py`: `fig_flow_*`.
+  - `plot_indent.py`, `plot_indent_position.py`: `fig_indent_*`, `fig_indent_position`.
+  - `plot_jello.py`, `plot_jello_genesis.py`, `plot_jello_mujoco_variants.py`: `fig_jello`, `fig_jello_gs_*`, `fig_jello_mj_*` 和 `fig_flow_mj_trilinear_quadratic`.
+  - `plot_ipc.py`: IPC 的三张图.
+  - `plot_speed_accuracy.py`, `video_jello.py`: `fig_speed_accuracy`, `jello.mp4`.
