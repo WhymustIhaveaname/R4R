@@ -18,8 +18,9 @@ import common as C
 LIFT = {30: (0.3, 0.5, 0.65, 0.8, 1.0, 1.2), 45: (0.6, 0.7, 0.8, 0.9), 60: (0.3, 0.4, 0.5, 0.6, 0.7, 0.8),
         90: (0.45, 0.5, 0.55, 0.65), 120: (0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55), 180: (0.35, 0.4, 0.45, 0.5),
         240: (0.25, 0.3, 0.35, 0.4, 0.45, 0.5)}
-_WIDE = (0.3, 0.35, 0.4, 0.45, 0.5, 0.6, 0.8)
-DRAPE = {30: _WIDE + (1.0, 1.5, 2.0, 3.0), 40: _WIDE, 45: _WIDE + (1.0, 1.5, 2.0, 3.0), 50: _WIDE, 60: _WIDE}
+# the drape: on each mesh (cells a side) three kappa / (D/2) about the strip's kappa*, at each of these placements
+DRAPE_KS = (0.3, 0.45, 0.65)
+DRAPE = {60: range(8), 30: range(16), 24: (0, 1, 2, 3, 4, 5, 13, 14, 15), 20: range(7)}
 
 
 def static_runs(what):
@@ -28,8 +29,8 @@ def static_runs(what):
     if what == "lift":
         return [(["genesis_static.py", "lift", "--n", str(n), "--k", str(k), "--mu", "0"],
                  GT.OUT / f"{GT.tag('lift', n, k, 0)}.json") for n, ks in LIFT.items() for k in ks]
-    return [(["genesis_static.py", "drape", "--n", str(n), "--k", str(k)], GT.OUT / f"{GT.tag('drape', n, k)}.json")
-            for n, ks in DRAPE.items() for k in ks]
+    return [(["genesis_static.py", "drape", "--n", str(n), "--k", str(k), "--seed", str(seed)],
+             GT.OUT / f"{GT.tag('drape', n, k, seed=seed)}.json") for n, seeds in DRAPE.items() for seed in seeds for k in DRAPE_KS]
 
 
 def one(cmd, out, env, log):

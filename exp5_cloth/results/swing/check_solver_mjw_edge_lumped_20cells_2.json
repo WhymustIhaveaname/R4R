@@ -1,0 +1,15 @@
+{
+ "method": "mjw_edge_lumped",
+ "cells": 20,
+ "k": 2,
+ "h_s": 0.001,
+ "benchmark": "Newton",
+ "error_CG": 0.13166018864732723,
+ "speed_CG": 0.012724221841085143,
+ "cut_CG": false,
+ "gpu_others": 0,
+ "node": "ip-172-31-0-49",
+ "error_Newton": 0.12222966724080728,
+ "speed_Newton": 0.06568982676710035,
+ "cut_Newton": false
+}

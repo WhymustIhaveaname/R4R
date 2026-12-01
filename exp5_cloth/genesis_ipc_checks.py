@@ -10,7 +10,6 @@ import numpy as np
 
 import common as C
 import strip
-import hang
 import genesis_ipc_cloth as G
 import genesis_ipc_linear as GL
 import genesis_ipc_strip as S

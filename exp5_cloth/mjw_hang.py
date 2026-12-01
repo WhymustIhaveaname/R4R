@@ -54,8 +54,8 @@ class Engine:
             self.dw = mjw.put_data(m, d, njmax=max(64, int(1.5 * d.nefc)))
 
     def steps(self, k):
-        """k steps.  On CUDA the first call of a chunk size steps plainly (it compiles), the second records the
-        chunk as a graph while it runs, the later ones replay it."""
+        """k steps.  On CUDA the first call of a chunk size steps plainly (it compiles), the later ones
+        replay the chunk recorded as a graph."""
         if self.kind == "mj":
             for _ in range(k):
                 mujoco.mj_step(self.m, self.d)
@@ -67,12 +67,12 @@ class Engine:
                 graphs[k] = None if k not in graphs else graphs[k]
             for _ in range(k):
                 self.mjw.step(self.mw, self.dw)
-        elif graphs[k] is None:
-            with wp.ScopedCapture() as cap:
-                for _ in range(k):
-                    self.mjw.step(self.mw, self.dw)
-            graphs[k] = cap.graph
         else:
+            if graphs[k] is None:                       # a capture records the steps without running them
+                with wp.ScopedCapture() as cap:
+                    for _ in range(k):
+                        self.mjw.step(self.mw, self.dw)
+                graphs[k] = cap.graph
             wp.capture_launch(graphs[k])
 
     def qpos(self):
@@ -98,20 +98,26 @@ def settled(engine_kind, m, pts):
     return e, q, v
 
 
-def strain(engine_kind, n, tau):
-    """The settled stretch, (L_settled - L) / L.  The settle's joint damping is taken off before the reading and the
-    sheet given REST more (the rows' own damping is critical): under `discrete` a joint damping c enters the
-    rows' A_hat as 1 / (m + h c), which stiffens them by 4 % at the settle's c."""
-    m, pts = build(n, tau)
-    e, q, _ = settled(engine_kind, m, pts)
+def rested(engine_kind, m, pts, rest=None):
+    """settled, then the settle's joint damping taken off and the sheet given REST more, at its own statics: under
+    `discrete` a joint damping c enters the rows' A_hat as 1 / (m + h c), which stiffens them by 4 % at the
+    settle's c.  The engine, the vertex dofs, the positions at rest."""
+    e, q, v = settled(engine_kind, m, pts)
     qpos = e.qpos()
     m.dof_damping[:] = 0.0
     d = mujoco.MjData(m)
+    mujoco.mj_setConst(m, d)                      # discrete's metric without the damping; it also resets d.qpos
     d.qpos[:] = qpos
-    mujoco.mj_setConst(m, d)
     e = Engine(engine_kind, m, d)
-    for _ in range(int(round(REST / m.opt.timestep)) // 50):
+    for _ in range(int(round((REST if rest is None else rest) / m.opt.timestep)) // 50):
         e.steps(50)
+    return e, q, v, e.qpos()
+
+
+def strain(engine_kind, n, tau, rest=None):
+    """The settled stretch, (L_settled - L) / L."""
+    m, pts = build(n, tau)
+    e, q, _, _ = rested(engine_kind, m, pts, rest)
     free = q[:, 1] >= 0
     y = pts[:, 1].copy()
     y[free] += e.qpos()[q[free, 1]]
@@ -122,13 +128,10 @@ def strain(engine_kind, n, tau):
 def swing_zeta(engine_kind, n, tau, air, inertiabox):
     """Mode 1's (omega, zeta) after settling, started with the chain's mode as a velocity (hang.py)."""
     m, pts = build(n, tau, air=air, inertiabox=inertiabox)
-    e, q, v = settled(engine_kind, m, pts)
-    # the damping off; the metric factor is rebuilt by a fresh engine on the settled state
-    m.dof_damping[:] = 0.0
-    qpos = e.qpos()
-    d = mujoco.MjData(m)
-    d.qpos[:] = qpos
+    e, q, v, qpos = rested(engine_kind, m, pts)
+    d = mujoco.MjData(m)                          # a fresh engine on the state at rest (the damping is off)
     mujoco.mj_setConst(m, d)
+    d.qpos[:] = qpos
     free = q[:, 2] >= 0
     y = pts[free, 1] + qpos[q[free, 1]]
     s = y - y.min()

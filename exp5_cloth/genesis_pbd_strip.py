@@ -32,7 +32,6 @@ import numpy as np
 import common as C
 import genesis_pbd_cloth as G
 import genesis_pbd_theory as T
-import strip
 
 AMP = 1e-5                     # m, tip amplitude
 ALPHA_NOM = T.alpha_nominal()

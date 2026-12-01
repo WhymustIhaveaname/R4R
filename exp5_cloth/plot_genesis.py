@@ -9,12 +9,14 @@ fig_flow_gs:   the pilot's strip.  kappa* fitted to the continuum's first mode a
 fig_lift_gs:   the lift.  kappa* at which the area under the lifted rag is the heavy elastica's, from a scan of
                kappa on each mesh (genesis_static.py lift, frictionless table); theory, the same lift solved for
                equilibrium on the same mesh (genesis_static.mesh_statics).
-fig_drape_gs:  the drape.  kappa* at which the drape coefficient is the 5 mm mesh's at the strip's kappa*, from a
-               scan of kappa on each mesh (genesis_static.py drape); theory, the strip's.
+fig_drape_gs:  the drape.  kappa* at which the mean drape coefficient over the placements is the 5 mm mesh's at the
+               strip's kappa*, from three kappa on each mesh, sixteen placements each (genesis_static.py drape);
+               theory, the strip's; a bar of one standard error on each dot, and no fit: the dots follow no law.
+               drape_table prints the means, their spread and their slope in kappa.
 
   python plot_genesis.py theory            # results/genesis_ipc/theory_dx.json: the strip's theory on dense dx (2 min)
   python plot_genesis.py lift_theory 30 45 60 90 120 180 240    # the lift's theory, results/static_gs/lift_statics_n*.json
-  python plot_genesis.py [flow lift drape]  # results/fig_{flow,lift,drape}_gs.{png,pdf}
+  python plot_genesis.py [flow lift drape drape_table]  # results/fig_{flow,lift,drape}_gs.{png,pdf}
 """
 
 import functools
@@ -51,10 +53,13 @@ def strip_theory():
 
 
 def figure(name, rows, what, theory_label, dots_label, caption, theory_c=None, fit=True):
-    """rows: [(dx in mm, kappa* / (D/2) from the runs, the theory's)].  theory_c: (c_0, c_1) of the theory, in the
-    plot's units, if it comes from more points than the rings.  fit: draw the fit to the runs (not where they
-    scatter: a curve through scatter would suggest a law)."""
-    dx, k_run, k_th = (np.array(v, float) for v in zip(*sorted(rows)))
+    """rows: [(dx in mm, kappa* / (D/2) from the runs, the theory's)], or with a fourth entry, the runs' standard
+    error, drawn as a bar.  theory_c: (c_0, c_1) of the theory, in the plot's units, if it comes from more points
+    than the rings.  fit: draw the fit to the runs; without it (the runs follow no law) the title states their
+    largest departure from the theory instead of their agreement."""
+    rows = sorted(rows)
+    err = 100 * np.array([r[3] for r in rows]) if len(rows[0]) > 3 else None
+    dx, k_run, k_th = (np.array(v, float) for v in zip(*(r[:3] for r in rows)))
     y_run, y_th = 100 * (k_run - 1), 100 * (k_th - 1)
     use_house_style()
     fig, ax = plt.subplots(figsize=SIZE)
@@ -69,13 +74,16 @@ def figure(name, rows, what, theory_label, dots_label, caption, theory_c=None, f
         ax.plot(xd, c[0] + c[1] * xd + c[2] * xd ** 2, color=FIT_COLOR, lw=2, ls="--", zorder=1,
                 label=f"fit: $c_0 + c_1 \\Delta x + c_2 \\Delta x^2$, $R^2$ = {r2:.4f}\n"
                       f"$c_0$ = {num(c[0])}, $c_1$ = {num(c[1])}, $c_2$ = {num(c[2])}")
-    ax.plot(dx, y_run, "o", ms=5, color=RENORM, mec="white", mew=0.6, zorder=3, label=dots_label)
+    if err is not None:
+        ax.errorbar(dx, y_run, yerr=err, fmt="none", ecolor=RENORM, elinewidth=1.2, capsize=2.5, zorder=3)
+    ax.plot(dx, y_run, "o", ms=5, color=RENORM, mec="white", mew=0.6, zorder=4, label=dots_label)
     worst = 100 * np.abs(k_run / k_th - 1).max()
     ax.set_xlim(0, dx.max() * 1.05)
     ax.set_xlabel(r"$\Delta x$ (mm)", fontsize=9)
     ax.set_ylabel(r"$\kappa^\star / (D/2) - 1$ (%)")
     within = f"{worst:.0f}%" if worst >= 10 else f"{worst:.2g}%" if worst >= 0.01 else f"{worst:.0e}%"
-    ax.set_title(f"{ENGINE}:\n{what}, runs within {within} of the theory", fontsize=10.5)
+    verdict = f"runs within {within} of the theory" if fit else f"runs up to {within} off the theory"
+    ax.set_title(f"{ENGINE}:\n{what}, {verdict}", fontsize=10.5)
     ax.legend(frameon=False, fontsize=8.5, loc="upper left")
     fig.text(0.5, 0.008, caption, ha="center", fontsize=8.5, color=INK2)
     fig.tight_layout(rect=(0, BOTTOM, 1, 1))
@@ -181,30 +189,67 @@ def lift():
 DRAPE_REF = 60            # cells a side of the reference mesh, 5 mm
 
 
-def drape():
-    """The drape coefficient goes as kappa^(1/3) (the overhang bends within a bending length (D / rho_A g)^(1/3) of
-    the disc's edge), so each mesh's scan is fitted by a line of that slope in log-log and read at the target."""
+def drape_levels():
+    """n -> (the mean over its runs of ln(coefficient) - ln(kappa / (D/2)) / 3, its standard error, the runs):
+    the drape coefficient goes as kappa^(1/3) (the overhang bends within a bending length (D / rho_A g)^(1/3) of
+    the disc's edge), and one run is one placement, so a mesh's reading is its mean over the placements.  Only the
+    placements run at every kappa count, so that the mean is balanced."""
     import genesis_static as GT
-    scans = {}
-    for p in sorted(GT.OUT.glob("drape_n*_k*.json")):
+    import run_genesis as RG
+    runs = {}
+    for p in sorted(GT.OUT.glob("drape_n*_k*_s*.json")):
         r = json.loads(p.read_text())
-        scans.setdefault(r["n"], []).append((r["k"], r["drape"]))
-    level = {n: float(np.mean(np.log([d for _, d in s]) - np.log([k for k, _ in s]) / 3)) for n, s in scans.items()}
+        runs.setdefault(r["n"], []).append(r)
+    out = {}
+    for n, rs in sorted(runs.items()):
+        whole = {seed for seed in {r["seed"] for r in rs} if {r["k"] for r in rs if r["seed"] == seed} >= set(RG.DRAPE_KS)}
+        rs = [r for r in rs if r["seed"] in whole]
+        v = np.log([r["drape"] for r in rs]) - np.log([r["k"] for r in rs]) / 3
+        out[n] = (float(v.mean()), float(v.std(ddof=1) / np.sqrt(len(v))), rs)
+    return out
+
+
+def drape_table():
+    """Per mesh and kappa: the mean coefficient over the placements, one run's standard deviation, the folds; and
+    the slope of ln(mean) against ln(kappa)."""
+    for n, (_, _, rs) in drape_levels().items():
+        ks = sorted({r["k"] for r in rs})
+        means = []
+        for k in ks:
+            d = np.array([r["drape"] for r in rs if r["k"] == k])
+            f = sorted(r["folds"] for r in rs if r["k"] == k)
+            means.append(d.mean())
+            print(f"n {n} k {k:g}: mean {d.mean():.4f} sd {d.std(ddof=1):.4f} ({100 * d.std(ddof=1) / d.mean():.1f}%) "
+                  f"se {d.std(ddof=1) / np.sqrt(len(d)):.4f}  {len(d)} placements, folds {f[0]} to {f[-1]}")
+        if len(ks) > 1:
+            print(f"n {n}: slope of ln(mean) against ln(kappa) {np.polyfit(np.log(ks), np.log(means), 1)[0]:.3f} (theory 1/3)")
+
+
+def drape():
+    import genesis_static as GT
+    lv = drape_levels()
     tx, tk = strip_theory()
     c_th = quadratic(tx, 100 * (tk - 1))[0]
     theory = lambda dx: 1 + (c_th[0] + c_th[1] * dx + c_th[2] * dx ** 2) / 100        # noqa: E731
     dx_ref = C.RAG_SIDE / DRAPE_REF * 1e3
-    rows = [(C.RAG_SIDE / n * 1e3, theory(dx_ref) * float(np.exp(3 * (level[DRAPE_REF] - level[n]))), theory(C.RAG_SIDE / n * 1e3))
-            for n in sorted(scans) if n != DRAPE_REF and len(scans[n]) >= 3]
-    dc_ref = float(np.exp(level[DRAPE_REF]) * theory(dx_ref) ** (1 / 3))
-    caption = (f"$\\kappa^\\star$ (N m): the bending stiffness given to libuipc so that the rag drapes as on the {dx_ref:g} mm mesh\n"
-               f"at the strip's $\\kappa^\\star$, drape coefficient {dc_ref:.3f}: 30 x 30 cm on a {2 * GT.DISC_R * 100:g} cm disc "
-               r"(Garcia-Camacho et al.)," + "\n" + r"$\rho_A$ = 0.2 kg/m$^2$, $D$ = 5 $\mu$N m.  From a scan of $\kappa$ on each mesh, "
-               r"fitted by coefficient $\propto \kappa^{1/3}$" + "\n"
-               r"(the overhang bends within a bending length $(D/\rho_A g)^{1/3}$ of the disc's edge)." + "\n"
-               "Theory: the pilot's strip, the linear model of the same mesh.  Equilibria by backward Euler at $h$ = 50 ms.")
-    figure("fig_drape_gs", rows, "the drape", "the pilot's strip", "runs, one fit per mesh", caption, theory_c=c_th,
-           fit=False)
+    k_ref = theory(dx_ref)
+    rows = []
+    for n, (level, se, _) in lv.items():
+        if n != DRAPE_REF:
+            k_star = k_ref * float(np.exp(3 * (lv[DRAPE_REF][0] - level)))
+            rows.append((C.RAG_SIDE / n * 1e3, k_star, theory(C.RAG_SIDE / n * 1e3), 3 * se * k_star))
+    counts = sorted({len(v[2]) // 3 for v in lv.values()})
+    dc_ref = float(np.exp(lv[DRAPE_REF][0]) * k_ref ** (1 / 3))
+    caption = (r"$\kappa^\star$ (N m): the bending stiffness given to libuipc so that the rag's mean drape coefficient is the" + "\n"
+               f"{dx_ref:g} mm mesh's at the strip's $\\kappa^\\star$, {dc_ref:.3f} (its standard error {100 * lv[DRAPE_REF][1]:.1f}%: "
+               f"every dot moves together by {300 * lv[DRAPE_REF][1]:.1f}% of $\\kappa^\\star$).\n"
+               f"30 x 30 cm rag dropped on a {2 * GT.DISC_R * 100:g} cm disc (Garcia-Camacho et al.), frictionless, its centre held;\n"
+               r"$\rho_A$ = 0.2 kg/m$^2$, $D$ = 5 $\mu$N m.  The rag folds in more than one way: a run is one placement" + "\n"
+               f"(start heights random in 0 to 0.1 mm); a mesh's reading is its mean over {counts[0]} to {counts[-1]} placements at\n"
+               r"$\kappa$ = 0.3, 0.45, 0.65 $(D/2)$ each, coefficient $\propto \kappa^{1/3}$.  Bars: one standard error.  "
+               "Theory: the pilot's strip.")
+    figure("fig_drape_gs", rows, "the drape", "the pilot's strip", "runs, the mean over the placements", caption,
+           theory_c=c_th, fit=False)
 
 
 if __name__ == "__main__":

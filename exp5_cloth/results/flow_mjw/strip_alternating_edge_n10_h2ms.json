@@ -1,0 +1,21 @@
+{
+ "kind": "alternating",
+ "arm": "bend",
+ "integrator": "discrete",
+ "n": 10,
+ "dx": 0.01,
+ "h": 0.002,
+ "omega0": 2.0299723617433965,
+ "zeta0": 0.05,
+ "D_ratio": 1.5508512865980035,
+ "zeta_star": 0.047970101335525595,
+ "misfit": 4.291305860168849e-08,
+ "nfev": 10,
+ "theory_D_ratio": 1.550851277291958,
+ "theory_zeta": 0.047970096318053095,
+ "nominal_omega": 0.8030254433310129,
+ "nominal_zeta": 0.041781346417498415,
+ "nominal_wall": 52.90766382217407,
+ "wall": 1150.7069654464722,
+ "device": "cuda:0"
+}

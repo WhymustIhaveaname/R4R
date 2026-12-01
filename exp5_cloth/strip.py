@@ -11,7 +11,6 @@ equalities, inextensible).
   uv run python strip.py            # one point per scheme, as a check
 """
 
-import sys
 
 import numpy as np
 import mujoco

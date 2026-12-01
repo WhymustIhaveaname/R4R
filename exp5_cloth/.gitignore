@@ -1,5 +1,4 @@
 results/**/*.log
 results/*.log
-results/static_gs/*.npz
 results/genesis_pbd/*_parts/
 __pycache__/

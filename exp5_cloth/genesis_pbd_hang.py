@@ -20,7 +20,6 @@ import numpy as np
 
 import genesis_pbd_cloth as G
 import genesis_pbd_theory as T
-import hang
 
 DXS = (0.08, 0.04, 0.02, 0.01)
 HS = (10e-3, 5e-3, 2e-3, 1e-3, 5e-4, 2e-4, 1e-4)

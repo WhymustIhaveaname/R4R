@@ -1,0 +1,13 @@
+{
+ "method": "mjw_membrane",
+ "cells": 64,
+ "k": 0,
+ "h_s": 0.004,
+ "benchmark": "CG",
+ "error_CG": 0.16072001325931284,
+ "speed_CG": 0.5572319688301958,
+ "cut_CG": false,
+ "gpu_others": 0,
+ "node": "ip-172-31-0-49",
+ "failed_Newton": "RuntimeError: Error launching kernel: _update_gradient_cholesky_blocked_sparse_tiles__locals__kernel on device cuda:0: the forward kernel requests 149328 bytes of dynamic shared memory, but only 101248 bytes are available at block_dim=32 (device limit 101376 bytes, minus 128 bytes of static shared memory this ker"
+}

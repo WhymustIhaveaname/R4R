@@ -1,0 +1,15 @@
+{
+ "method": "mjw_membrane_lumped",
+ "cells": 40,
+ "k": 2,
+ "h_s": 0.001,
+ "benchmark": "CG",
+ "error_CG": 0.06088641316110253,
+ "speed_CG": 0.35848574433594577,
+ "cut_CG": false,
+ "gpu_others": 0,
+ "node": "ip-172-31-0-49",
+ "error_Newton": 0.06088677354712536,
+ "speed_Newton": 0.08713210958953202,
+ "cut_Newton": false
+}

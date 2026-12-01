@@ -1,0 +1,36 @@
+{
+ "method": "gs_ipc",
+ "cells": 8,
+ "k": 3,
+ "dx": 0.05,
+ "h_s": 0.0005,
+ "kappa_ratio": 0.5726615670107814,
+ "n_nodes": 40,
+ "precision": "float64 (Genesis)",
+ "stretch": 0.0002790443238067442,
+ "settle": {
+  "last_step_max": 1.3322676295501878e-15,
+  "max_abs_z": 0.0,
+  "sag": 0.00011184975018743533,
+  "sag_pred": 0.00011772000000000002,
+  "last_frame_newton": 1,
+  "last_frame_converged": true
+ },
+ "tolerances": {
+  "newton_tolerance": 1e-06,
+  "newton_semi_implicit_enable": false,
+  "linear_system_tolerance": 1e-08
+ },
+ "wall_s": 13.659948350999912,
+ "sim_s": 3.16,
+ "cut": false,
+ "speed": 0.23133323192753413,
+ "error": 0.10065667884209956,
+ "seconds_total": 14.30005669593811,
+ "started_unix": 1796115017.3710372,
+ "pid": 123988,
+ "node": "ip-172-31-0-49",
+ "load_1min": 0.603515625,
+ "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_others": 0
+}
