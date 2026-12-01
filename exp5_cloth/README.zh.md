@@ -107,3 +107,32 @@ GT 是这个模型最准的解: 连续体的布在自重张力下的面外模态
 - 默认的 $\epsilon_v$ = 1 cm/s: 低于这个速度, 摩擦是粘性的. 夹住的布角 4.6 s 里滑出 0.1 到 1.1 mm. 要设成 0.1 mm/s.
 - 布按实际高度放在桌上, 就在 barrier 里面, 第一步就被弹飞 ($\hat d$ = 1 cm 时弹起 8 cm). 要从 barrier 外 (1.05 $\hat d$) 开始.
 - libuipc 在 CUDA MPS 下, 一个进程出错, 同一张卡上的所有进程一起死. 不开 MPS, 每张卡同时跑 3 到 5 个.
+
+## 4. 代码
+
+脚本直接运行, 如 `python plots/plot_mjw.py`; 参数见各文件开头. 数据和图在 `results/`, 文献在 `papers/`.
+
+- `theory/`: 理论和参考解, 不跑引擎.
+  - `common.py`, `meshes.py`: 布的参数, 三种网格, 读一个阻尼模态的频率和阻尼.
+  - `plate_ritz.py`, `strip_theory.py`, `linear.py`, `bend_form.py`: 布条. 连续体的模态; MuJoCo 网格自己的模态给出 $S(\Delta x)$ (等质量或按面积分配质量), backward Euler 给出 $T(h)$; MuJoCo 弯曲能量的二次型.
+  - `genesis_ipc_linear.py`, `genesis_pbd_theory.py`: Genesis 的 FEM cloth 和 PBD cloth, 在平铺状态附近线性化.
+  - `rag.py`: 拿起和悬垂共用的布, 夹爪和圆台; 抬起的面积和悬垂系数怎么读; heavy elastica.
+  - `genesis_ipc_statics.py`, `mujoco_statics.py`, `mujoco_rows.py`: 拿起在同一网格上的静力解, Genesis 的和 MuJoCo 的; MuJoCo 软约束静止时的力.
+- `engines/`: 两个引擎里的模型.
+  - `mjcloth.py`, `mjwarp.py`: MuJoCo 的 flex; 同一套调用在 MuJoCo (float64) 或 MJWarp (float32) 上走步.
+  - `strip.py`, `hang.py`: MuJoCo 里的布条和挂着的布.
+  - `genesis_ipc_cloth.py`, `genesis_pbd_cloth.py`: Genesis 的 FEM cloth (IPC coupler) 和 PBD cloth.
+  - `genesis_static.py`: Genesis 里的拿起和悬垂, 直接运行就出一个 run.
+- `runs/`: 跑引擎, 结果写进 `results/`.
+  - `run_flow.py`, `peirce.py`, `mjw_strip.py`, `mjw_hang.py`: Pilot 在 MuJoCo 里. 布条和挂着的布 (CPU); Peirce 悬臂; 布条, $\tau^\star$ 和 inertiabox$^\star$ (MJWarp).
+  - `genesis_ipc_strip.py`, `genesis_ipc_hang.py`, `genesis_ipc_checks.py`: Pilot 在 Genesis 的 FEM cloth 里, 和它的设置的检查.
+  - `genesis_pbd_strip.py`, `genesis_pbd_hang.py`: Pilot 在 Genesis 的 PBD cloth 里 (第 1 节说为什么不用它).
+  - `mjw_lift.py`, `run_genesis.py`: 拿起在 MJWarp 里; Genesis 的拿起和悬垂, 一次跑完.
+  - `mj_drape.py`: 悬垂在 MuJoCo (float64) 里.
+  - `swing.py`: 精度和速度.
+- `plots/`: 图和表.
+  - `plot_genesis.py`: `fig_flow_gs`, `fig_lift_gs`, `fig_drape_gs`.
+  - `plot_mjw.py`: `fig_flow_mjw_*`, `fig_lift_mjw_*`, `fig_drape_mj_*`.
+  - `plot_speed_accuracy.py`: `fig_speed_accuracy`.
+  - `genesis_ipc_tables.py`, `genesis_pbd_summary.py`: NOTES 里 Genesis 两种布的表.
+
