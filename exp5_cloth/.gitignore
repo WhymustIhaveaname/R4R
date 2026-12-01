@@ -2,3 +2,4 @@ results/**/*.log
 results/*.log
 results/genesis_pbd/*_parts/
 __pycache__/
+results/video/

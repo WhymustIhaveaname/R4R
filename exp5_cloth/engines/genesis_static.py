@@ -18,6 +18,7 @@ Both: the alternating mesh, n x n cells, self-contact off, d_hat = 1 mm, eps_v =
 
   python engines/genesis_static.py lift --n 30 --k 0.8 --mu 0     # results/static_gs/lift_n30_k0.8_mu0.json
   python engines/genesis_static.py drape --n 30 --k 0.45 --seed 3   # results/static_gs/drape_n30_k0.45_s3.json
+  ... --video                 # and every step's positions, results/video/gs_{lift,drape}.npz (plots/video.py)
 """
 
 import argparse
@@ -106,16 +107,21 @@ def scene(pts, tris, k, fixed=None, fixed_pos=None, rigid=(), start=None):
     return sc, ent, info["masses"]
 
 
-def settle(sc, ent, steps=STEPS, tol=1e-6, about_axis=False):
+def settle(sc, ent, steps=STEPS, tol=1e-6, about_axis=False, frames=None):
     """Step until the largest move per step is below tol, or steps run out; the positions and the last move.
     about_axis: the move is that of the height and of the distance from the z axis, so that a rag turning about the
-    axis as a whole (nothing stops that on a frictionless disc) counts as at rest."""
+    axis as a whole (nothing stops that on a frictionless disc) counts as at rest.  frames: a list to which the
+    positions at the start and after every step are added."""
     shape = (lambda x: np.c_[np.hypot(x[:, 0], x[:, 1]), x[:, 2]]) if about_axis else (lambda x: x)
     x0 = ent.get_verts_pos().reshape(-1, 3).cpu().numpy().astype(float)
+    if frames is not None:
+        frames.append(x0)
     move = np.inf
     for i in range(steps):
         sc.step()
         x = ent.get_verts_pos().reshape(-1, 3).cpu().numpy().astype(float)
+        if frames is not None:
+            frames.append(x)
         move = float(np.abs(shape(x) - shape(x0)).max())
         x0 = x
         if i > 20 and move < tol:
@@ -123,7 +129,7 @@ def settle(sc, ent, steps=STEPS, tol=1e-6, about_axis=False):
     return x0, move, i + 1
 
 
-def lift(n, k, mu=C.MU_TABLE):
+def lift(n, k, mu=C.MU_TABLE, frames=None):
     import genesis as gs
     from engines import genesis_ipc_cloth as G
     G.init()
@@ -137,15 +143,14 @@ def lift(n, k, mu=C.MU_TABLE):
     sc, ent, masses = scene(pts, tris, k, fixed=held, fixed_pos=target,
                             rigid=[(gs.morphs.Plane(), mu ** 2)])
     t0 = time.time()
-    x, move, steps = settle(sc, ent)
+    x, move, steps = settle(sc, ent, frames=frames)
     wall = time.time() - t0
-    from engines import genesis_ipc_cloth as G
     G.release(sc)
     z_rest = float(np.median(x[pts[:, 0] > C.RAG_SIDE - 0.05, 2]))     # the part that lies on the table, settled
     lifted = lifted_area(pts, x, tris, z_rest)
     Z = float(x[held, 2].mean() - z_rest)                              # the jaws over the settled rag
     return dict(n=n, k=k, mu=mu, dx=C.RAG_SIDE / n, lifted=lifted, Z=Z, z_rest=z_rest, move=move, steps=steps,
-                wall=wall)
+                wall=wall, tris=tris, held=held)
 
 
 def drape_mesh(n):
@@ -156,7 +161,7 @@ def drape_mesh(n):
     return pts, tris, int(np.argmin(np.hypot(pts[:, 0], pts[:, 1])))
 
 
-def drape(n, k, seed):
+def drape(n, k, seed, frames=None):
     """The rag dropped on a frictionless disc, the vertex nearest the axis held.  The rag folds in more than one way
     at one kappa (4 to 8 folds), and the drape coefficient differs between them by several percent, so one run is
     one placement: every vertex starts at a random height of 0 to 0.1 mm over the flat start (seed), and the
@@ -175,14 +180,14 @@ def drape(n, k, seed):
     disc = gs.morphs.Cylinder(pos=(0.0, 0.0, DISC_TOP / 2), radius=DISC_R, height=DISC_TOP, fixed=True)
     sc, ent, masses = scene(pts, tris, k, fixed=held, fixed_pos=pts[held], rigid=[(disc, 0.0)], start=start)
     t0 = time.time()
-    x, move, steps = settle(sc, ent, steps=1000, tol=1e-7, about_axis=True)
+    x, move, steps = settle(sc, ent, steps=1000, tol=1e-7, about_axis=True, frames=frames)
     wall = time.time() - t0
     G.release(sc)
     a_disc = np.pi * DISC_R ** 2
     dc = (projected_area(x, tris) - a_disc) / (C.RAG_SIDE ** 2 - a_disc)
     turn = float(np.degrees(np.arctan2(x[0, 1], x[0, 0]) - np.arctan2(pts[0, 1], pts[0, 0])))
     return dict(n=n, k=k, seed=seed, dx=C.RAG_SIDE / n, drape=dc, folds=folds(x, pts), move=move, steps=steps,
-                wall=wall, min_z=float(x[:, 2].min()), turned=turn)
+                wall=wall, min_z=float(x[:, 2].min()), turned=turn, tris=tris, held=held)
 
 
 def folds(x, pts):
@@ -207,13 +212,21 @@ if __name__ == "__main__":
     ap.add_argument("--k", type=float, default=1.0)
     ap.add_argument("--mu", type=float, default=None, help="the lift's table friction (default common.MU_TABLE)")
     ap.add_argument("--seed", type=int, default=0, help="the drape's placement")
+    ap.add_argument("--video", action="store_true", help="keep every step's positions for plots/video.py")
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
+    frames = [] if a.video else None
     if a.what == "lift":
-        info = lift(a.n, a.k) if a.mu is None else lift(a.n, a.k, a.mu)
+        info = lift(a.n, a.k, frames=frames) if a.mu is None else lift(a.n, a.k, a.mu, frames=frames)
         name = tag(a.what, a.n, a.k, a.mu)
     else:
-        info = drape(a.n, a.k, a.seed)
+        info = drape(a.n, a.k, a.seed, frames=frames)
         name = tag(a.what, a.n, a.k, seed=a.seed)
-    (OUT / f"{name}.json").write_text(json.dumps(info, indent=1))
+    tris, held = info.pop("tris"), info.pop("held")
+    if a.video:
+        (C.RESULTS / "video").mkdir(exist_ok=True)
+        np.savez_compressed(C.RESULTS / "video" / f"gs_{a.what}.npz", tris=tris, held=held, x=np.array(frames, np.float32),
+                            t=H * np.arange(len(frames)), k=a.k, n=a.n)
+    else:
+        (OUT / f"{name}.json").write_text(json.dumps(info, indent=1))
     print(name, json.dumps(info))

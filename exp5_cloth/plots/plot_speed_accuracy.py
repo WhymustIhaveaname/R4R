@@ -119,16 +119,9 @@ def main():
               title="cells along 40 cm   \N{GREEK CAPITAL LETTER DELTA}x", title_fontsize=8.5, frameon=False,
               loc="lower left", bbox_to_anchor=(1.01, -0.02), labelspacing=0.55, alignment="left", ncol=2,
               columnspacing=1.2, prop={"family": "monospace", "size": 8.5})
-    gpu = sorted({r.get("gpu", "?") for r in rows})
-    tried = load(drawn=False)
-    cut, failed = [r for r in tried if r.get("cut")], [r for r in tried if r.get("failed")]
-    whose = ", ".join(sorted({METHODS[r["method"]][0].split(",")[0] for r in cut + failed}))
-    lines = [f"Hanging sheet, 20 x 40 cm, one {', '.join(gpu)}.  Faint: every run (cells along its 40 cm, step).",
-             "Line: each method's Pareto front, the smallest error at that wall time or less."
-             + ("  On the top edge: the runs above 100%." if any(100 * r["error"] > TOP for r in rows) else ""),
-             "Hollow: flexcomp's equal vertex masses.  Error: against the continuum sheet's modes, over three swing periods."]
-    lines += [SOLVERS[0], SOLVERS[1] + (f"  Not drawn: {len(cut)} runs slower than 1/100 of real time, {len(failed)} failed "
-                                        f"({whose})." if cut or failed else "")]
+    lines = ["Faint: every run.  Line: each method's Pareto front.  Hollow: equal vertex masses."
+             + ("  On the top edge: runs above 100%." if any(100 * r["error"] > TOP for r in rows) else ""),
+             "Position error (%): the out-of-plane displacement against the continuum's, relative L2."]
     fig.text(0.5, 0.01, "\n".join(lines), ha="center", fontsize=8.5, color=INK2, linespacing=1.4)
     fig.tight_layout(rect=(0, 0.027 * len(lines), 1, 1))
     clear_legends(fig)
