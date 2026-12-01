@@ -1,0 +1,15 @@
+{
+ "n": 40,
+ "dx": 0.01,
+ "h": 0.002,
+ "tau": 0.0025,
+ "inertiabox_default": 0.005,
+ "inertiabox_scaled": 0.0025,
+ "omega_vacuum": 0.9864831793135322,
+ "zeta_vacuum": 0.00011351962130445647,
+ "omega_air_default": 0.986320573376362,
+ "zeta_air_default": 0.029307976494762612,
+ "omega_air_scaled": 0.9864275598443021,
+ "zeta_air_scaled": 0.011136235116914554,
+ "wall": 20.34377431869507
+}

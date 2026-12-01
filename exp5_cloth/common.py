@@ -22,6 +22,12 @@ NU = 0.0
 ZETA0 = 0.05      # damping ratio of the mode under test
 G = 9.81
 
+# the rag of the lift and the drape: a dish cloth
+RAG_SIDE = 0.30       # m
+RAG_RHO_A = 0.2       # kg / m^2
+RAG_RADIUS = 5e-4     # m, half its thickness (the contact offset)
+MU_TABLE = 0.3        # cloth on a melamine or glass table (Petrik 2016, Truncyte 2006)
+
 
 def thickness_and_E(D, Y=Y0, nu=NU):
     """(t, E) of an isotropic plate with bending rigidity D and membrane stiffness Y."""
