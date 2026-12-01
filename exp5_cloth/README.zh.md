@@ -11,9 +11,9 @@
 
 | 数值实验 | 对应的真实数据 |
 |---|---|
-| **Pilot, 布条和挂着的布**: 布条夹住一端, 无重力, 自由振动, 由弯曲模态定 $D^\star$. 布的上边夹住, 有重力, 由摆动模态定 MuJoCo edge equality 的 `solref` 和空气阻力的 `inertiabox`. | 无, 只和同一网格的线性理论及连续体比. |
-| **拿起**: 30×30 cm 的洗碗布平铺在无摩擦的桌上, 夹爪夹住一条边, 平着提起 1 cm. 离开桌面的那段是 heavy elastica. 比抬起的布下面的面积, 参考是解析解. | **弯曲长度**: 纺织业的 cantilever 测试 (Peirce) 量的是同一个平衡; 棉布和毛巾布的弯曲刚度 (Szymańska 2025; Tania 2021; Krasteva 2015). |
-| **悬垂**: 同一块布放在直径 21 cm 的无摩擦圆台中央, 布的中心固定, 自然垂下. 比悬垂系数, 取多次摆放的平均. | **悬垂**: Garcia-Camacho et al. 的方法, 同样的圆台; Household Cloth Object Set 三块抹布的悬垂比, Coltraro 四种布料的悬垂刚度. |
+| **Pilot, 布条和挂着的布**: 布条夹住一端, 无重力, 自由振动, 由弯曲模态定 $D^\star$. 布的上边夹住, 有重力, 由摆动模态定 MuJoCo edge equality 的 `solref` 和空气阻力的 `inertiabox`. 视频 (运动放大): [`results/video_pilot.mp4`](results/video_pilot.mp4). | 无, 只和同一网格的线性理论及连续体比. |
+| **拿起**: 30×30 cm 的洗碗布平铺在无摩擦的桌上, 夹爪夹住一条边, 平着提起 1 cm. 离开桌面的那段是 heavy elastica. 比抬起的布下面的面积, 参考是解析解. 视频: [`results/video_lift.mp4`](results/video_lift.mp4). | **弯曲长度**: 纺织业的 cantilever 测试 (Peirce) 量的是同一个平衡; 棉布和毛巾布的弯曲刚度 (Szymańska 2025; Tania 2021; Krasteva 2015). |
+| **悬垂**: 同一块布放在直径 21 cm 的无摩擦圆台中央, 布的中心固定, 自然垂下. 比悬垂系数, 取多次摆放的平均. 视频: [`results/video_drape.mp4`](results/video_drape.mp4). | **悬垂**: Garcia-Camacho et al. 的方法, 同样的圆台; Household Cloth Object Set 三块抹布的悬垂比, Coltraro 四种布料的悬垂刚度. |
 
 ## 1. 模拟方法
 
@@ -63,11 +63,9 @@ GT 是这个模型最准的解: 连续体的布在自重张力下的面外模态
 
 **Pilot.** 布条定 $D^\star = D\,S(\Delta x)\,T(h)$, $S$ 由同一网格的最低模态算出. 顶点质量相等时 $S - 1$ 随 $\Delta x$ 一阶变化; 改成按面积分配 (第 3 节) 以后, $S$ 正好是 Genesis 的 $3/S_D$ (2.3). $T(h) \approx 1$. 阻尼 $\zeta^\star = \zeta - \omega h/2 + \zeta(\omega h)^2/12$; run 偏离它, 是 float32 下膜多出的阻尼 (第 3 节), MuJoCo (float64) 上没有.
 
-视频 (运动放大): [`results/video_strip_mj_discrete.mp4`](results/video_strip_mj_discrete.mp4), [`results/video_sheet_mj_discrete.mp4`](results/video_sheet_mj_discrete.mp4).
+**拿起.** 让抬起的布下面的面积等于解析的 heavy elastica, 定 $D^\star$. 理论是同一网格上的静力平衡 (MuJoCo 的 cotangent bending, Saint Venant-Kirchhoff 膜, 桌面的 soft contact), 按整块布的宽度解 (相等的顶点质量让两条侧边偏重). run 和理论对上. 粗网格描不出 3.75 cm 长的 elastica, 所以 $D^\star$ 比布条的大; 网格细到能描出它时, 两者趋于同一个值.
 
-**拿起.** 让抬起的布下面的面积等于解析的 heavy elastica, 定 $D^\star$. 理论是同一网格上的静力平衡 (MuJoCo 的 cotangent bending, Saint Venant-Kirchhoff 膜, 桌面的 soft contact), 按整块布的宽度解 (相等的顶点质量让两条侧边偏重). run 和理论对上. 粗网格描不出 3.75 cm 长的 elastica, 所以 $D^\star$ 比布条的大; 网格细到能描出它时, 两者趋于同一个值. 视频: [`results/video_lift_mj_discrete.mp4`](results/video_lift_mj_discrete.mp4).
-
-**悬垂.** 平均悬垂系数 $\propto D^{1/3}$. 同一个 $D$ 下布有几种褶法, 所以和实测一样, 读多次随机摆放的平均. 参考是最细的网格配布条的 $D^\star$. 顶点质量按面积分配, 用 MuJoCo (float64) 跑 (MJWarp 跑不了, 第 3 节). 1 cm 和更粗的网格上, 平均悬垂系数不随刚度单调变, $D^\star$ 不跟着理论走: 布在圆台边缘一个弯曲长度 (1.4 cm) 之内转过 90°, 格子和它一样大, 布条的 counterterm 管不了. 视频: [`results/video_drape_mj_discrete.mp4`](results/video_drape_mj_discrete.mp4).
+**悬垂.** 平均悬垂系数 $\propto D^{1/3}$. 同一个 $D$ 下布有几种褶法, 所以和实测一样, 读多次随机摆放的平均. 参考是最细的网格配布条的 $D^\star$. 顶点质量按面积分配, 用 MuJoCo (float64) 跑 (MJWarp 跑不了, 第 3 节). 1 cm 和更粗的网格上, 平均悬垂系数不随刚度单调变, $D^\star$ 不跟着理论走: 布在圆台边缘一个弯曲长度 (1.4 cm) 之内转过 90°, 格子和它一样大, 布条的 counterterm 管不了.
 
 <p align="center"><img src="results/fig_flow_mjw_discrete.png" alt="MJWarp discrete, strip" width="46%"> <img src="results/fig_lift_mjw_discrete.png" alt="MJWarp discrete, lift" width="25%"> <img src="results/fig_drape_mj_discrete.png" alt="MuJoCo discrete, drape" width="25%"></p>
 
@@ -78,11 +76,9 @@ GT 是这个模型最准的解: 连续体的布在自重张力下的面外模态
 - edge equality 的 `solref` 时间常数 $\tau^\star$: 让布在自重下伸长 1%. 理论是同一网格的静力解, 每条边是 MuJoCo 软约束的一根弹簧.
 - 空气阻力的 `inertiabox`: 让空气给摆动模态加 0.01 的阻尼比. 理论是 MuJoCo 的 inertia box 流体模型用在同一网格上.
 
-视频 (运动放大): [`results/video_strip_mj_edge.mp4`](results/video_strip_mj_edge.mp4), [`results/video_sheet_mj_edge.mp4`](results/video_sheet_mj_edge.mp4).
+**拿起.** 同 2.1, 膜换成 edge equality ($\tau \propto \Delta x$), 理论里每条边是上面那根弹簧. run 和理论对上; 最细的两个网格 MJWarp 太慢, 用 MuJoCo (float64) 跑.
 
-**拿起.** 同 2.1, 膜换成 edge equality ($\tau \propto \Delta x$), 理论里每条边是上面那根弹簧. run 和理论对上; 最细的两个网格 MJWarp 太慢, 用 MuJoCo (float64) 跑. 视频: [`results/video_lift_mj_edge.mp4`](results/video_lift_mj_edge.mp4).
-
-**悬垂.** 同 2.1. 平均悬垂系数随刚度单调变, 不同摆放的散布也小, 但粗网格上 $D^\star$ 仍不跟着理论走. 只有最细的两个网格 (7.5 mm 和 6 mm) 互相一致. 视频: [`results/video_drape_mj_edge.mp4`](results/video_drape_mj_edge.mp4).
+**悬垂.** 同 2.1. 平均悬垂系数随刚度单调变, 不同摆放的散布也小, 但粗网格上 $D^\star$ 仍不跟着理论走. 只有最细的两个网格 (7.5 mm 和 6 mm) 互相一致.
 
 <p align="center"><img src="results/fig_flow_mjw_edge.png" alt="MJWarp edge equality, strip" width="46%"> <img src="results/fig_flow_mjw_solref.png" alt="MJWarp, solref" width="25%"> <img src="results/fig_flow_mjw_inertiabox.png" alt="MJWarp, inertiabox" width="25%"></p>
 
@@ -92,11 +88,9 @@ GT 是这个模型最准的解: 连续体的布在自重张力下的面外模态
 
 **Pilot.** 布条定 $\kappa^\star = (D/2)\,T(h)/S_D(\Delta x)$, $S_D$ 由同一网格的线性模型 (libuipc 的铰链能量, 按面积分配的质量) 算出. Genesis 的 $\kappa = D/2$ 偏硬, 网格变细也不回到 $D/2$. $T(h) \approx 1$, 所以 $\kappa^\star$ 只随 $\Delta x$ 改. 阻尼没有参数, 只有 backward Euler 自带的. 挂着的布的摆动只由重力和布长决定, 没有要重整化的参数.
 
-视频 (运动放大): [`results/video_strip_gs.mp4`](results/video_strip_gs.mp4), [`results/video_sheet_gs.mp4`](results/video_sheet_gs.mp4).
+**拿起.** 同 2.1, 理论换成 libuipc 的能量和刚性桌面. run 和理论对上, 粗网格上 $\kappa^\star$ 同样比布条的大.
 
-**拿起.** 同 2.1, 理论换成 libuipc 的能量和刚性桌面. run 和理论对上, 粗网格上 $\kappa^\star$ 同样比布条的大. 视频: [`results/video_lift_gs.mp4`](results/video_lift_gs.mp4).
-
-**悬垂.** 同 2.1. 5 到 15 mm 的网格上, $\kappa^\star$ 不跟着理论走. 更细的网格太慢. 视频: [`results/video_drape_gs.mp4`](results/video_drape_gs.mp4).
+**悬垂.** 同 2.1. 5 到 15 mm 的网格上, $\kappa^\star$ 不跟着理论走. 更细的网格太慢.
 
 <p align="center"><img src="results/fig_flow_gs.png" alt="Genesis, pilot" width="32%"> <img src="results/fig_lift_gs.png" alt="Genesis, lift" width="32%"> <img src="results/fig_drape_gs.png" alt="Genesis, drape" width="32%"></p>
 
@@ -144,6 +138,6 @@ GT 是这个模型最准的解: 连续体的布在自重张力下的面外模态
   - `plot_genesis.py`: `fig_flow_gs`, `fig_lift_gs`, `fig_drape_gs`.
   - `plot_mjw.py`: `fig_flow_mjw_*`, `fig_lift_mjw_*`, `fig_drape_mj_*`.
   - `plot_speed_accuracy.py`: `fig_speed_accuracy`.
-  - `video.py`: `video_*.mp4`, 三种方法用同一个渲染.
+  - `video.py`: `video_pilot.mp4`, `video_lift.mp4`, `video_drape.mp4`, 每个实验一个, 三种方法并排.
   - `genesis_ipc_tables.py`, `genesis_pbd_summary.py`: NOTES 里 Genesis 两种布的表.
 
