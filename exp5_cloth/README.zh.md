@@ -20,12 +20,12 @@
 | 方法 | 拉伸 | 弯曲 | 时间积分 | 阻尼 | 空气阻力 | 与刚体的接触 | Pilot | 拿起 | 悬垂 |
 |---|---|---|---|---|---|---|---|---|---|
 | MJWarp flex, `discrete` | Saint Venant-Kirchhoff, 线性三角形 | quadratic cotangent bending (Wardetzky, Bergou), 带 Garg 对弯曲静止形状的修正 | backward Euler (线性化) | $\beta K$ | 每个顶点一个 inertia box 的流体力 | soft contact (`solref`, `solimp`); 平面对每个顶点一个, 其它几何体对每个三角形 | ✓ | ✓ | ✗ |
+| MJWarp flex, Euler | 同上 | 同上 | symplectic Euler | $\beta K$, 显式 | 同上 | 同上 |  |  |  |
 | MJWarp flex, edge equality | 每条边一个长度等式约束 (soft, `solref`) | 同上 | backward Euler (线性化) | $\beta K$, 约束自带 `solref` 的阻尼 | 同上 | 同上 | ✓ | ✓ | ✗ |
+| MJWarp flex, `dof="trilinear"` | 同第一行, 算在细网格上; 自由度只在背景格子 (`cellcount`) 的节点上, 细网格的顶点由三线性插值得到 | 同第一行, 算在插值出的细网格上 | backward Euler (线性化) | $\beta K$ | 同上 | 同上; MJWarp 不支持插值 flex 的 self-collision |  |  |  |
 | Genesis FEM cloth, IPC coupler (libuipc) | StrainLimitingBaraffWitkinShell, 线性三角形 | discrete shell 的铰链能量 | backward Euler (Newton) | 没有参数, 只有 backward Euler 自带的 | 没有 | IPC 的 log barrier, 带摩擦; 刚体按 ABD 进入 | ✓ | ✓ | ✗ |
 
 网格都用交替对角线, 只有挂着的布用 `grid` (每个四边形沿同一条对角线切开). Genesis 的布条在 `grid` 和非结构网格上也测了, 都和各自网格的理论一致 (图注).
-
-还没做的: MJWarp flex 的 Euler 和 `dof="trilinear"`, 先做上面三种.
 
 没用的:
 
