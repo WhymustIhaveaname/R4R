@@ -30,9 +30,6 @@ DATA = C.RESULTS / "swing"
 # elements in MuJoCo and Genesis's IPC; hollow, MuJoCo's equal vertex masses, filled, masses lumped by area
 ENGINE = {"mujoco": "#2a78d6", "genesis": "#eb6834"}
 STEPS = "h  4, 2, 1, 0.5, 0.25 ms"    # the steps tried on each mesh, every method's
-# what swing.py --solvers found (results/swing/check_solver_*.json): why each MJWarp method has the solver it has
-SOLVERS = ("MJWarp's elastic membrane by CG: Newton gives the same error 4 to 7 times slower on 40 cells and does not fit 64 and 80.",
-           "Its edge equalities by Newton: CG is 5 times slower on 20 cells, its error 8% larger.")
 METHODS = {   # name: (label, engine, marker), the README's three methods
     "mjw_membrane_lumped": ("MJWarp flex, discrete", "mujoco", "s"),
     "mjw_edge_lumped": ("MJWarp flex, edge equality", "mujoco", "v"),

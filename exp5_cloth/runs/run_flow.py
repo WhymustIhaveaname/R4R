@@ -25,12 +25,6 @@ HS = (1e-3, 2e-3, 5e-3, 1e-2, 2e-2)
 MESHES = ("grid", "alternating", "unstructured")
 
 
-def _speed(fn, sim_time):
-    t0 = time.time()
-    fn()
-    return sim_time / (time.time() - t0)
-
-
 def strip_point(args):
     from engines import strip
     kind, arm, integ, n, h = args

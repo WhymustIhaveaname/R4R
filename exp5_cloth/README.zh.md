@@ -52,7 +52,7 @@ GT 是这个模型最准的解: 连续体的布在自重张力下的面外模态
 - 质量改对以后, MJWarp 的弹性膜和 Genesis 是同一张离散的布: libuipc 的铰链能量正好是 MuJoCo 弯曲能量的 3 倍, 各用布条的 counterterm, 两条线在精度上重合.
 - 剩下的误差来自扭转: 两个引擎的弯曲能量里, 扭转都是 Kirchhoff 板的 2 倍, 弯曲调对以后扭转偏硬. 加密网格和减小 $h$ 都去不掉, 一个刚度吸收不了.
 - 拿起不能直接用布条的 counterterm: 网格描不出夹爪下的急弯时要更硬. 这可以由同一网格的静力解算出来.
-- 悬垂: 布条的 counterterm 大体管用, 但粗网格上不稳. Genesis 不重整化偏高 20% 到 40%, 重整化以后多在 4% 以内; MuJoCo 在 7.5 mm 以下也是这样. 格子和弯曲长度 (1.4 cm) 一样大时, 褶法随网格变, 重整化以后还剩 10% 到 17%, 有时比不重整化还差.
+- 悬垂: 网格比弯曲长度细时, 布条的 counterterm 管用, 重整化把误差减小很多. 格子和弯曲长度一样大时, 网格折不出窄的褶, 这个误差和刚度无关, 重整化以后还在; 不重整化时它有时和偏软的刚度碰巧抵消, 看起来反而更准.
 - 最推荐 MJWarp 的弹性膜加按面积分配的质量, 用 CG: 误差和 Genesis 一样, 快一倍多. 布要放在世界原点附近 (第 3 节). 要接触 (夹持, 悬垂) 就用 Genesis: MJWarp 的 flex 和圆柱的接触有错 (第 3 节). edge equality 最慢.
 
 ## 2. 重整化
@@ -63,9 +63,9 @@ GT 是这个模型最准的解: 连续体的布在自重张力下的面外模态
 
 **Pilot.** 布条定 $D^\star = D\,S(\Delta x)\,T(h)$, $S$ 由同一网格的最低模态算出. 顶点质量相等时 $S - 1$ 随 $\Delta x$ 一阶变化; 改成按面积分配 (第 3 节) 以后, $S$ 正好是 Genesis 的 $3/S_D$ (2.3). $T(h) \approx 1$. 阻尼 $\zeta^\star = \zeta - \omega h/2 + \zeta(\omega h)^2/12$; run 偏离它, 是 float32 下膜多出的阻尼 (第 3 节), MuJoCo (float64) 上没有.
 
-**拿起.** 让抬起的布下面的面积等于连续体的 heavy elastica, 定 $D^\star$. 理论是同一网格上的静力平衡 (MuJoCo 的 cotangent bending, Saint Venant-Kirchhoff 膜, 桌面的 soft contact), 按整块布的宽度解 (相等的顶点质量让两条侧边偏重). run 用 MuJoCo (float64) 跑, 从挂着的形状开始 (从夹爪的高度落下会折在桌上), 和理论对上. 布的重量把夹爪下的弯拉得很急, 尺度 $\sqrt{D/\rho_A g Z}$ ≈ 5 mm; 粗网格描不出它, 所以 $D^\star$ 比布条的大. 最细的网格 (2.5 mm) 只有这个尺度的一半, 外推到 $\Delta x \to 0$ 还比布条的低 5% 到 10%, 要更细的网格才说得清.
+**拿起.** 让抬起的布下面的面积等于连续体的 heavy elastica, 定 $D^\star$. 理论是同一网格上的静力平衡 (MuJoCo 的 cotangent bending, Saint Venant-Kirchhoff 膜, 桌面的 soft contact), 按整块布的宽度解 (相等的顶点质量让两条侧边偏重). run 用 MuJoCo (float64) 跑, 从挂着的形状开始 (从夹爪的高度落下会折在桌上), 和理论对上. 布的重量把夹爪下的弯拉得很急, 尺度 $\sqrt{D/\rho_A g Z}$ ≈ 5 mm; 粗网格描不出它, 所以 $D^\star$ 比布条的大. 最细的网格只有这个尺度的一半, 外推到 $\Delta x \to 0$ 还比布条的低, 要更细的网格才说得清.
 
-**悬垂.** 同一个 $D$ 下布有几种褶法, 所以和实测一样, 读多次随机摆放的平均悬垂系数. 它只随刚度的 1/3 次方变, 反推最优刚度会把别的误差放大三倍, 所以这张图不画最优参数, 而是比平均悬垂系数相对参考的误差: 每个网格上用布条的 $D^\star$ (重整化) 和用 $D$ (不重整化) 各跑 16 次摆放, 参考是最细的网格 (6 mm) 配它的 $D^\star$. 理论: 重整化是 0, 不重整化是 $(D/D^\star)^{1/3} - 1$. 顶点质量按面积分配, 用 MuJoCo (float64) 跑 (MJWarp 跑不了, 第 3 节). 6 mm 上不重整化的误差和理论一致. 重整化在 7.5 到 12.5 mm 上把误差减小一半左右, 但还剩 ±10%: 布在圆台边缘一个弯曲长度 (1.4 cm) 之内转过 90°, 格子和它一样大, 褶法随网格变, 布条的 counterterm 管不了.
+**悬垂.** 同一个 $D$ 下布有几种褶法, 所以和实测一样, 读多次随机摆放的平均悬垂系数. 它只随刚度的 1/3 次方变, 反推最优刚度会把别的误差放大三倍, 所以这张图不画最优参数, 而是比平均悬垂系数相对参考的误差: 每个网格上用布条的 $D^\star$ (重整化) 和用 $D$ (不重整化) 各跑一组摆放, 参考是最细的网格配它的 $D^\star$. 顶点质量按面积分配, 用 MuJoCo (float64) 跑 (MJWarp 跑不了, 第 3 节). 粗一些的网格上, 重整化大多把误差减小了, 但没有消掉: 布在圆台边缘一个弯曲长度 (1.4 cm) 之内转过 90°, 格子和它一样大, 褶法随网格变, 布条的 counterterm 管不了.
 
 <p align="center"><img src="results/fig_flow_mjw_discrete.png" alt="MJWarp discrete, strip" width="46%"> <img src="results/fig_lift_mjw_discrete.png" alt="MJWarp discrete, lift" width="25%"> <img src="results/fig_drape_mj_discrete.png" alt="MuJoCo discrete, drape" width="25%"></p>
 
@@ -78,7 +78,7 @@ GT 是这个模型最准的解: 连续体的布在自重张力下的面外模态
 
 **拿起.** 同 2.1, 膜换成 edge equality ($\tau \propto \Delta x$), 理论里每条边是上面那根弹簧. run 和理论对上.
 
-**悬垂.** 同 2.1. 6 和 7.5 mm 上, 不重整化的误差和理论一致 (约 −10%), 重整化以后只剩 0.6%. 10 和 12.5 mm 上重整化反而更差 (+12% 到 +17%): 格子和弯曲长度一样大时, 布条的 counterterm 管不了.
+**悬垂.** 同 2.1. 最细的两个网格上, 重整化以后几乎没有误差. 格子和弯曲长度一样大时, 网格折不出窄的褶, 悬垂系数偏大, 这和刚度无关; 不重整化的刚度偏软, 让它偏小, 两个误差碰巧抵消, 所以看起来比重整化的准. 重整化把刚度修对以后, 只剩网格的那个误差, 布条的 counterterm 管不了它.
 
 <p align="center"><img src="results/fig_flow_mjw_edge.png" alt="MJWarp edge equality, strip" width="46%"> <img src="results/fig_flow_mjw_solref.png" alt="MJWarp, solref" width="25%"> <img src="results/fig_flow_mjw_inertiabox.png" alt="MJWarp, inertiabox" width="25%"></p>
 
@@ -90,7 +90,7 @@ GT 是这个模型最准的解: 连续体的布在自重张力下的面外模态
 
 **拿起.** 同 2.1, 理论换成 libuipc 的能量和刚性桌面. run 和理论对上, 粗网格上 $\kappa^\star$ 同样比布条的大. 网格细到 1.25 mm, 外推到 $\Delta x \to 0$ 和布条的一致: 描得出急弯时, 拿起要的就是布条的刚度.
 
-**悬垂.** 同 2.1, 每个网格 8 次摆放, 参考是 5 mm 配它的 $\kappa^\star$. 不重整化 ($\kappa = D/2$) 偏高 18% 到 42%, 和理论的 25% 到 28% 同量级; 重整化以后 15 和 12.5 mm 只差 −3% 到 −4%, 10 mm 还差 +12%. 更细的网格太慢.
+**悬垂.** 同 2.1. 不重整化 ($\kappa = D/2$) 偏高; 重整化以后误差小了很多, 只有 1 cm 网格还明显偏高. 更细的网格太慢.
 
 <p align="center"><img src="results/fig_flow_gs.png" alt="Genesis, pilot" width="32%"> <img src="results/fig_lift_gs.png" alt="Genesis, lift" width="32%"> <img src="results/fig_drape_gs.png" alt="Genesis, drape" width="32%"></p>
 

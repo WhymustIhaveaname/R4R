@@ -186,10 +186,6 @@ class Cloth:
         import genesis as gs
         self.ent.set_particles_vel(torch.as_tensor(np.asarray(v), dtype=gs.tc_float))
 
-    def set_pos(self, x):
-        import genesis as gs
-        self.ent.set_particles_pos(torch.as_tensor(np.asarray(x), dtype=gs.tc_float))
-
     # ---------------------------------------------------------------- one rollout
     def rollout(self, v0, weights, z_rest, n_steps, every, max_wall=None):
         """From the current state with velocity v0 (N, 3), record q = weights . (z - z_rest) every `every` substeps.

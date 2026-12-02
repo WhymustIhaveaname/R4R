@@ -4,8 +4,7 @@ The one figure of experiment 5 that does not draw the optimal parameter.  The dr
 cube root of the bending stiffness, so the stiffness read back from it triples every other error, and the rag folds
 in more than one way.  So, on each mesh, the mean coefficient over the placements (seeds 1 .. 16) at the pilot
 strip's counterterm (renormalized) and at the stiffness given (nominal), against the reference: the finest mesh's
-mean at its counterterm.  Theory: zero when renormalized; nominal, (nominal / counterterm)^(1/3) - 1, the strip's
-counterterm read through the coefficient's cube root.
+mean at its counterterm.  The two runs' errors only, no theory.
 
 fig_drape_gs:          Genesis's FEM cloth (engines/genesis_static.py drape; runs/run_genesis.py compare): kappa* / (D/2)
                        from the strip's linear model on each mesh (genesis_renormalized), nominal kappa = D/2.
@@ -26,11 +25,11 @@ import numpy as np
 sys.path[:0] = [str(p) for p in Path(__file__).resolve().parents[1:3]]  # exp5_cloth (its packages), the repository (figures.py)
 
 from theory import common as C  # noqa: E402
-from figures import INK, RENORM, clear_legends, style, use_house_style  # noqa: E402
+from figures import RENORM, clear_legends, style, use_house_style  # noqa: E402
 
 SIZE = (6.4, 6.0)                              # inches, as plot_genesis.py's: the figures share a row in the README
 BOTTOM = (0.16 * 2 + 0.06) / SIZE[1]           # room for a caption of two lines
-NOMINAL = "#b4b4b4"                            # as experiment 4's nominal runs
+NOMINAL = "#eb6834"                            # without renormalization: orange, as the README's animations
 SEEDS = range(1, 17)
 
 
@@ -54,7 +53,7 @@ def runs(engine):
     else:
         from runs import mj_drape as MD
         out_dir, name = C.RESULTS / "drape_mj", engine
-        ks = {n: MD.renormalized(n) for n in MD.PLACEMENTS}
+        ks = {n: MD.renormalized(n) for n in MD.MESHES}
     out = {}
     for n, k in ks.items():
         for kind, kk in (("renormalized", k), ("nominal", 1.0)):
@@ -79,15 +78,9 @@ def figure(engine):
     fig, ax = plt.subplots(figsize=SIZE)
     style(ax)
     dxs = sorted(C.RAG_SIDE / n * 1e3 for n in data)
-    ax.axhline(0, color=INK, lw=1.2, zorder=1, label="theory, renormalized: 0")
-    th = [(C.RAG_SIDE / n * 1e3, 100 * ((1 / v["renormalized"][0]) ** (1 / 3) - 1)) for n, v in data.items()
-          if "renormalized" in v and "nominal" in v]
-    ratio = r"\kappa/\kappa^\star" if engine == "gs" else r"D/D^\star"
-    ax.plot(*zip(*th), "o", ms=12, mfc="none", mec=INK, mew=1.2, zorder=2,
-            label=f"theory, nominal: $({ratio})^{{1/3}} - 1$")
     print(name, f"reference n {n_ref}: k {k_ref:g}, mean {ref_mean:.4f}, standard error {100 * ref_se:.2f}%, "
           f"{len(ref)} placements")
-    for kind, colour, label in (("nominal", NOMINAL, f"nominal {nom}, mean over the placements"),
+    for kind, colour, label in (("nominal", NOMINAL, f"without renormalization, {nom}, mean over the placements"),
                                 ("renormalized", RENORM, f"renormalized {star}, mean over the placements")):
         pts = [(C.RAG_SIDE / n * 1e3, 100 * (v[kind][1].mean() / ref_mean - 1),
                 100 * v[kind][1].std(ddof=1) / np.sqrt(len(v[kind][1])) / ref_mean, len(v[kind][1]))

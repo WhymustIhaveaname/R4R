@@ -240,30 +240,9 @@ def stretch_sweep(x, edges, l0, free, m, r, alpha, h):
     return x + d * free[:, None]
 
 
-def settle_numpy(X, edges, l0, free, m, h, n_s=4, r=0.3, alpha=0.0, beta=0.05, tol=1e-9, max_steps=10**6):
-    """PBD's equilibrium under gravity -y, by the same heavy-ball relaxation as genesis_pbd_cloth.Hang.settle, with
-    the numpy sweep: returns (x_eq, steps)."""
-    f = free.astype(float)
-    g = np.array([0.0, -C.G, 0.0])
-    x = X.copy()
-    v = np.zeros_like(x)
-    for k in range(1, max_steps + 1):
-        v = v + g * h * f[:, None]
-        xp = x + v * h * f[:, None]
-        for _ in range(n_s):
-            xp = stretch_sweep(xp, edges, l0, f, m, r, alpha, h)
-        v = (xp - x) / h * (1 - beta)
-        x = xp
-        if k % 20 == 0:
-            vm = np.abs(v).max() / (1 - beta)
-            if vm < tol or not np.isfinite(vm):
-                break
-    return x, k
-
-
 class HangTheory:
     """The out-of-plane step about PBD's equilibrium: Genesis's own (cl.x_eq after cl.settle()), or x_eq given
-    (settle_numpy) for another step, iteration count or relaxation."""
+    for another step, iteration count or relaxation."""
 
     def __init__(self, cl, n_s=4, r=0.3, alpha=0.0, x_eq=None, h=None):
         self.cl, self.h = cl, (cl.h if h is None else h)

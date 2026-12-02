@@ -13,11 +13,8 @@ k D, D = 5 uN m; Y = 1000 N/m.  The vertices' masses are a third of their triang
 flexcomp's equal ones, under which a boundary vertex carries twice its share and the rim hangs lower.
 
   python runs/mj_drape.py run --stretch membrane --n 30 --k 1.5 --seed 3 [--trace]   # prints the run
-  python runs/mj_drape.py scan --stretch membrane [--part 0/48]    # every mesh, rigidity and placement of the figures,
-                                                              # one core each: results/drape_mj/*.json
   python runs/mj_drape.py compare --stretch membrane [--part 0/48] # every mesh at D and at the strip's D*, COMPARE
                                                               # placements each (plots/plot_drape.py)
-  python runs/mj_drape.py fits --stretch membrane                  # D* per mesh
   python runs/mj_drape.py mjwarp                                   # MJWarp's contacts on the disc against MuJoCo's
 """
 
@@ -45,8 +42,7 @@ TAU_EDGE = 0.21e-3          # s per mm of dx: the pilot's slope of the edge equa
 RATE = 5.0                  # 1/s: the joint damping over a vertex's mass, near critical for the slowest folds
 T_MIN, T_MAX = 6.0, 60.0    # s: read no sooner, give up no later
 REST = 3e-5                 # at rest when the coefficient stays within REST over 3 s
-KS = (1.0, 1.5, 2.2)        # the rigidities, in D
-PLACEMENTS = {20: 16, 24: 16, 30: 16, 40: 16, 50: 8}      # cells a side -> seeds 1 .. this; 50 the reference
+MESHES = (20, 24, 30, 40, 50)   # cells a side; 50, the finest, the reference
 COMPARE = 16                # placements of compare: each mesh at D (k = 1) and at the strip's D* (renormalized)
 
 
@@ -179,50 +175,27 @@ def renormalized(n):
     return round(strip_S(C.RAG_SIDE / n * 1e3), 4)
 
 
-def fits(stretch):
-    """Per mesh, D*/D at which the mean drape coefficient over the placements is the finest mesh's at the strip's
-    D*.  The coefficient goes as k^(1/3) (the overhang bends within a bending length of the disc's edge; the means
-    give 0.31 to 0.43), so a mesh's level is the mean of ln(coefficient) - ln(k) / 3 over its runs.
-    Returns [(dx in mm, D*/D, its relative standard error, the strip's S, the number of runs)], the finest last."""
-    runs = [json.loads(p.read_text()) for p in sorted(OUT.glob(f"{stretch}_n*_k*_s*.json"))]
-    level = {}
-    for n in sorted({r["n"] for r in runs}):
-        v = np.array([np.log(r["drape"]) - np.log(r["k"]) / 3 for r in runs if r["n"] == n])
-        level[n] = (v.mean(), v.std(ddof=1) / np.sqrt(len(v)), len(v))
-    n_ref = max(level)
-    theory = {n: strip_S(C.RAG_SIDE / n * 1e3) for n in level}
-    return [(C.RAG_SIDE / n * 1e3, theory[n_ref] * float(np.exp(3 * (level[n_ref][0] - level[n][0]))),
-             3 * level[n][1], theory[n], level[n][2]) for n in sorted(level)]
-
-
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["run", "scan", "compare", "fits", "mjwarp"])
+    ap.add_argument("what", choices=["run", "compare", "mjwarp"])
     ap.add_argument("--stretch", default="membrane", choices=["membrane", "edge"])
     ap.add_argument("--n", type=int, default=30)
     ap.add_argument("--k", type=float, default=1.5)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--masses", default="lumped", choices=["lumped", "equal"])
-    ap.add_argument("--part", default="0/1", help="scan: this share of the runs, i/N")
+    ap.add_argument("--part", default="0/1", help="compare: this share of the runs, i/N")
     ap.add_argument("--trace", action="store_true")
     a = ap.parse_args()
     if a.what == "mjwarp":
         mjwarp()
-    elif a.what == "fits":
-        for dx, k_star, se, th, count in fits(a.stretch):
-            print(f"dx {dx:.3g} mm  D*/D {k_star:.3f} +- {k_star * se:.3f}  theory {th:.3f}  ({100 * (k_star / th - 1):+.1f}%)  {count} runs")
     elif a.what == "run":
         print(json.dumps(run(a.stretch, a.n, a.k, a.seed, a.masses, a.trace)))
     else:
         OUT.mkdir(parents=True, exist_ok=True)
         i, parts = map(int, a.part.split("/"))
         # by placement, then the finest mesh first: what is done at any time is balanced
-        if a.what == "scan":
-            todo = [(n, k, seed) for seed in range(1, max(PLACEMENTS.values()) + 1)
-                    for n in sorted(PLACEMENTS, reverse=True) if seed <= PLACEMENTS[n] for k in KS]
-        else:
-            todo = [(n, k, seed) for seed in range(1, COMPARE + 1) for n in sorted(PLACEMENTS, reverse=True)
-                    for k in (renormalized(n), 1.0)]
+        todo = [(n, k, seed) for seed in range(1, COMPARE + 1) for n in sorted(MESHES, reverse=True)
+                for k in (renormalized(n), 1.0)]
         for n, k, seed in todo[i::parts]:
             p = OUT / f"{a.stretch}_n{n}_k{k:g}_s{seed}.json"
             if p.exists():

@@ -239,10 +239,7 @@ def lift_fits(method, engine="mjw"):
     for p in sorted(ML.OUT.glob(f"{method}_n*_k*.json")):
         r = json.loads(p.read_text())
         if r["engine"] == engine:
-            # the area at rest: from a wide start the mean of the readings from 0.6 s on (the rag is at rest by 0.5 s;
-            # the CG solver, used where MJWarp's Newton fails, leaves a jitter)
-            tail = [a_ for _, t_, a_, _ in r["trace"] if t_ >= 0.6] if r.get("start") == "wide" else []
-            area = float(np.mean(tail)) if tail else r["lifted_tail"] if r.get("start") == "chain" else r["lifted"]
+            area = r["lifted_tail"]           # the mean of the last four readings: the hanging rag still sways a little
             scans.setdefault(r["n"], []).append((r["k"], area / elastica(round(r["Z"] * 1e6)), r["Z"]))
     out = {}
     for n, scan in sorted(scans.items()):

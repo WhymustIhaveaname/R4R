@@ -10,17 +10,15 @@ alternating mesh, n x n; the bending rigidity given is k D; the table a plane wi
 one per vertex, condim 1.
 
 The run: the rag starts hanging as the column chain (chain_start), its held strip pinned, the table Z_LIFT = 10 cm
-below, and settles under a joint damping, strong then weak; or (--start fall) it starts flat at the jaws' height and
-falls; or (--start wide, five times fewer steps) it starts in the
-infinitely wide mesh's equilibrium, 1 % of the area from its own, and settles under the weak damping (under `discrete` a joint damping c enters every soft row's A_hat as
-1 / (m + h c): 2.8 % at the first, 0.2 % at the second; the area under the rag moves by 0.1 % between them).
+below, and settles under a joint damping, strong then weak (under `discrete` a joint damping c enters every soft
+row's A_hat as 1 / (m + h c), so the area is read under the weak one).
 
 The theory, the same lift in equilibrium on the same mesh with MuJoCo's own energies: theory/mujoco_statics.py.
 
-  python runs/mjw_lift.py run --method membrane --n 30 --k 1.5 [--engine mj] [--start wide]    # results/lift_mjw/{method}_n30_k1.5.json
-  python runs/mjw_lift.py starts --method membrane --n 30 --ks 2.3,3    # the wide starts, for a machine without torch
-  python runs/mjw_lift.py theory --method membrane --n 30 --ks 2.5786,2.6838 [--Z 0.0099995]    # D*/D of the mesh in
-                                                                           # equilibrium, from the same scan
+  python runs/mjw_lift.py run --method membrane --n 30 --ks 2.2352,2.3528,2.4704 [--engine mj]
+                                                    # results/lift_mjw/{method}_n30_k{k}[_mj].json
+  python runs/mjw_lift.py theory --method membrane --n 30 --ks 2.2352,2.3528,2.4704 [--Z 0.0999995]    # D*/D of the
+                                                    # mesh in equilibrium, from the same scan
   python runs/mjw_lift.py check                                                 # the energies against MuJoCo's forces
 """
 
@@ -39,7 +37,7 @@ from theory import common as C  # noqa: E402
 from engines.mjwarp import Engine  # noqa: E402
 from theory import rag  # noqa: E402
 from theory.mujoco_rows import SOLIMP, SOLREF, edge_tau, sink  # noqa: E402
-from theory.mujoco_statics import k_scan, k_statics, mesh_statics, check  # noqa: E402
+from theory.mujoco_statics import k_scan, k_statics, check  # noqa: E402
 from theory import meshes  # noqa: E402
 from engines import mjcloth  # noqa: E402
 
@@ -48,7 +46,6 @@ JAW, Z_LIFT = rag.JAW, rag.Z_LIFT
 H = 2e-3
 PHASES = ((14.0, 2.0), (1.0, 4.0))     # (joint damping over the vertex mass in 1/s, seconds): the hanging rag swings,
                                        # and under the weak damping its swing dies in seconds
-WARM = dict(h=4e-3, phases=((0.5, 0.8),), chunk=25)      # from wide_start: at rest by 0.5 s (the trace)
 ITERATIONS = 100                       # of the constraint solver, when --solver is given (MuJoCo's default)
 METHODS = ("membrane", "edge")
 
@@ -85,24 +82,6 @@ def read(pts, tris, held, q, qpos):
     return x, rag.lifted_area(pts, x, tris, z_rest), float(x[held, 2].mean() - z_rest), z_rest
 
 
-def wide_start(n, k, method):
-    """The vertices' displacements (N, 3) in the infinitely wide mesh's equilibrium (mesh_statics), every row
-    alike, in the run's frame: a start 1 to 4 % of D* from the run's own equilibrium, which the run has to find."""
-    dx = C.RAG_SIDE / n
-    pts, _ = meshes.make("alternating", C.RAG_SIDE, C.RAG_SIDE, n, n)
-    _, info = mesh_statics(n, k, method)
-    u = np.array(info["profile"])                             # (columns, parity, x z), heights from the contact's zero
-    i = np.round(pts[:, 0] / dx).astype(int)
-    j = np.round(pts[:, 1] / dx).astype(int)
-    jc = int(np.floor(JAW / dx + 1e-9))
-    cf = np.clip(i - jc - 1, 0, len(u) - 1)
-    disp = np.zeros((len(pts), 3))
-    free = i > jc
-    disp[free, 0] = u[cf[free], j[free] % 2, 0] - (jc + 1 + cf[free]) * dx    # beyond the patch: the last column's slide
-    disp[free, 2] = u[cf[free], j[free] % 2, 1] - (Z_LIFT - sink())
-    return disp
-
-
 def chain_start(n, k, method):
     """The vertices' displacements (N, 3) hanging as the column chain (rag.discrete_elastica with MuJoCo's bending,
     2 k D per column edge), every row alike, in the run's frame: a start, which the run moves to its own equilibrium.
@@ -120,9 +99,8 @@ def chain_start(n, k, method):
     return disp
 
 
-def run(n, k, method, engine="mjw", h=H, phases=PHASES, chunk=50, start=None, solver=None, start_name=None):
-    """start: the vertices' displacements to start from (wide_start's); by default the rag falls from the jaws'
-    height."""
+def run(n, k, method, engine="mjw", h=H, phases=PHASES, chunk=50, start=None, solver=None):
+    """start: the vertices' displacements to start from (chain_start's)."""
     m, pts, tris, held = model(n, k, method, h, solver)
     q, _ = mjcloth.vertex_dofs(m, len(pts))
     m_v = float(mjcloth.vertex_mass(m).max())            # a pinned vertex has none
@@ -132,7 +110,7 @@ def run(n, k, method, engine="mjw", h=H, phases=PHASES, chunk=50, start=None, so
         free_ = q[:, 0] >= 0
         qpos[q[free_].ravel()] = np.asarray(start)[free_].ravel()
     t0 = time.time()
-    trace = [(0.0, 0.0, read(pts, tris, held, q, qpos)[1], 0.0)] if start is not None else []
+    trace = [(0.0, 0.0, read(pts, tris, held, q, qpos)[1], 0.0)]
     trace_every = max(1, int(round(0.1 / (chunk * h))))
     for rate, T in phases:
         m.dof_damping[:] = rate * m_v
@@ -153,7 +131,7 @@ def run(n, k, method, engine="mjw", h=H, phases=PHASES, chunk=50, start=None, so
                                     z_rest=z_rest, sink=float(-(z_rest + Z_LIFT - sink()) + sink()),
                                     speed=float(np.abs(qvel).max()), drift=float(trace[-1][2] / trace[-4][2] - 1),
                                     trace=trace, wall=time.time() - t0, nvert=len(pts), phases=list(phases),
-                                    start=start_name or ("fall" if start is None else "wide"), solver=solver or "Newton")
+                                    start="chain", solver=solver or "Newton")
 
 
 def tag(method, n, k, engine="mjw"):
@@ -162,7 +140,7 @@ def tag(method, n, k, engine="mjw"):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["run", "theory", "check", "starts"])
+    ap.add_argument("what", choices=["run", "theory", "check"])
     ap.add_argument("--method", default="membrane", choices=METHODS)
     ap.add_argument("--engine", default="mjw", choices=["mjw", "mj"])
     ap.add_argument("--n", type=int, default=30)
@@ -172,20 +150,12 @@ if __name__ == "__main__":
     ap.add_argument("--solver", default=None, choices=["CG", "Newton"],
                     help="MuJoCo's constraint solver (Newton by default; MJWarp's Newton fails at 5 and 6.67 mm, see run)")
     ap.add_argument("--iterations", type=int, default=None, help="the solver's iterations, with --solver")
-    ap.add_argument("--rest", type=float, default=None, help="seconds at rest from the wide start (0.8 by default)")
-    ap.add_argument("--start", default="chain", choices=["chain", "fall", "wide"],
-                    help="chain: hanging as the column chain (chain_start); fall: flat at the jaws' height; wide: from "
-                         "the infinitely wide mesh's equilibrium (wide_start), 200 steps of 4 ms")
     a = ap.parse_args()
     if a.iterations:
         ITERATIONS = a.iterations
     OUT.mkdir(parents=True, exist_ok=True)
     if a.what == "check":
         check()
-    elif a.what == "starts":                                  # wide_start for the runs, where torch is
-        for k in map(float, a.ks.split(",")):
-            np.save(OUT / f"start_{tag(a.method, a.n, k)}.npy", wide_start(a.n, k, a.method))
-            print("start", tag(a.method, a.n, k), flush=True)
     elif a.what == "theory":
         t0 = time.time()
         ks = sorted(map(float, a.ks.split(",")))
@@ -203,15 +173,6 @@ if __name__ == "__main__":
             name = tag(a.method, a.n, k, a.engine)
             if (OUT / f"{name}.json").exists():
                 continue
-            if a.start == "wide":
-                p = OUT / f"start_{tag(a.method, a.n, k)}.npy"
-                warm = dict(WARM, phases=((WARM["phases"][0][0], a.rest),)) if a.rest else WARM
-                rec, info = run(a.n, k, a.method, a.engine, start=np.load(p) if p.exists() else wide_start(a.n, k, a.method),
-                                solver=a.solver, **warm)
-            elif a.start == "chain":
-                rec, info = run(a.n, k, a.method, a.engine, start=chain_start(a.n, k, a.method), solver=a.solver,
-                                start_name="chain")
-            else:
-                rec, info = run(a.n, k, a.method, a.engine, solver=a.solver)
+            rec, info = run(a.n, k, a.method, a.engine, start=chain_start(a.n, k, a.method), solver=a.solver)
             (OUT / f"{name}.json").write_text(json.dumps(info, indent=1))      # the positions (rec) are not kept
             print(name, json.dumps({kk: vv for kk, vv in info.items() if kk != "trace"}), flush=True)

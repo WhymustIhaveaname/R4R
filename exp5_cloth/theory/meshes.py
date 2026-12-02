@@ -79,14 +79,3 @@ MESHES = {"grid": grid, "alternating": alternating, "unstructured": unstructured
 
 def make(kind, lx, ly, nx, ny):
     return MESHES[kind](lx, ly, nx, ny)
-
-
-def quality(pts, tris):
-    """The smallest angle of each triangle, in degrees."""
-    p = pts[tris][:, :, :2]
-    out = []
-    for k in range(3):
-        u, v = p[:, (k + 1) % 3] - p[:, k], p[:, (k + 2) % 3] - p[:, k]
-        c = (u * v).sum(1) / np.linalg.norm(u, axis=1) / np.linalg.norm(v, axis=1)
-        out.append(np.degrees(np.arccos(np.clip(c, -1, 1))))
-    return np.min(out, axis=0)
