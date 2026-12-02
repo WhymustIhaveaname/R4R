@@ -20,12 +20,12 @@
 | 方法 | 拉伸 | 弯曲 | 时间积分 | 阻尼 | 空气阻力 | 与刚体的接触 | Pilot | 拿起 | 悬垂 |
 |---|---|---|---|---|---|---|---|---|---|
 | MJWarp flex, `discrete` | Saint Venant-Kirchhoff, 线性三角形 | quadratic cotangent bending (Wardetzky, Bergou), 带 Garg 对弯曲静止形状的修正 | backward Euler (线性化) | $\beta K$ | 每个顶点一个 inertia box 的流体力 | soft contact (`solref`, `solimp`); 平面对每个顶点一个, 其它几何体对每个三角形 | ✓ | ✓ | ✗ |
-| MJWarp flex, Euler | 同上 | 同上 | symplectic Euler | $\beta K$, 显式 | 同上 | 同上 |  |  |  |
 | MJWarp flex, edge equality | 每条边一个长度等式约束 (soft, `solref`) | 同上 | backward Euler (线性化) | $\beta K$, 约束自带 `solref` 的阻尼 | 同上 | 同上 | ✓ | ✓ | ✗ |
-| MJWarp flex, `dof="trilinear"` | 同第一行, 算在细网格上; 自由度只在背景格子 (`cellcount`) 的节点上, 细网格的顶点由三线性插值得到 | 同第一行, 算在插值出的细网格上 | backward Euler (线性化) | $\beta K$ | 同上 | 同上; MJWarp 不支持插值 flex 的 self-collision |  |  |  |
 | Genesis FEM cloth, IPC coupler (libuipc) | StrainLimitingBaraffWitkinShell, 线性三角形 | discrete shell 的铰链能量 | backward Euler (Newton) | 没有参数, 只有 backward Euler 自带的 | 没有 | IPC 的 log barrier, 带摩擦; 刚体按 ABD 进入 | ✓ | ✓ | ✗ |
 
 网格都用交替对角线, 只有挂着的布用 `grid` (每个四边形沿同一条对角线切开). Genesis 的布条在 `grid` 和非结构网格上也测了, 都和各自网格的理论一致 (图注).
+
+还没做的: MJWarp flex 的 Euler 和 `dof="trilinear"`, 先做上面三种.
 
 没用的:
 
@@ -41,14 +41,14 @@
 
 模型是 pilot 里上边夹住的那块布, 只有两个引擎都有的物理: 重力, 质量, 弯曲, 面内拉伸. 没有空气, 没有材料阻尼, 所以每种方法自带的数值阻尼都算进误差.
 GT 是这个模型最准的解: 连续体的布在自重张力下的面外模态 (Ritz), 精确叠加. 起步是敲一下, 摆动和扭转都有. 仿真 3 个摆动周期, 误差是物质点的面外位移和 GT 的相对 L2.
-各方法只重整化, 不拟合, 都在同一块 GPU 上跑. MJWarp 的弹性膜用 CG, edge equality 用 Newton, 各取快的那个.
+各方法只重整化, 不拟合, 都在同一块 RTX PRO 6000 Blackwell (AWS g7e) 上跑. MJWarp 的弹性膜用 CG, edge equality 用 Newton, 各取快的那个.
 
 <p align="center"><img src="results/fig_speed_accuracy.png" alt="精度和速度" width="900"></p>
 
 **结论.**
 
 - Pilot 和拿起很准: 三种方法的最优弯曲刚度都和理论对上. 例外是 MJWarp 弹性膜的阻尼 (float32, 第 3 节).
-- MuJoCo 的顶点质量要重整化: flexcomp 给每个顶点相同的质量, 边界上的顶点多背一倍. 改成按面积分配, 粗网格上的误差小好几倍.
+- MuJoCo 的顶点质量要重整化: flexcomp 给每个顶点相同的质量, 边界上的顶点多背一倍 (第 3 节). 图里 MuJoCo 的两种方法都按面积分配质量.
 - 质量改对以后, MJWarp 的弹性膜和 Genesis 是同一张离散的布: libuipc 的铰链能量正好是 MuJoCo 弯曲能量的 3 倍, 各用布条的 counterterm, 两条线在精度上重合.
 - 剩下的误差来自扭转: 两个引擎的弯曲能量里, 扭转都是 Kirchhoff 板的 2 倍, 弯曲调对以后扭转偏硬. 加密网格和减小 $h$ 都去不掉, 一个刚度吸收不了.
 - 拿起不能直接用布条的 counterterm: 网格描不出夹爪下的急弯时要更硬. 这可以由同一网格的静力解算出来.

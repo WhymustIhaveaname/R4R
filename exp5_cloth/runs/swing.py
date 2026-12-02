@@ -168,8 +168,8 @@ def gt_check():
 # nothing fitted: the bending by the strip's counterterm at the same cell (strip_cells), D* = D S for
 # MuJoCo (strip_S, with the run's own vertex masses), kappa* = (D / 2) / S_D for Genesis; no damping
 # parameter (beta = 0; Genesis has none); the edge equalities' solref time constant by MuJoCo's static
-# law (edge_tau).  The MuJoCo methods come with flexcomp's equal vertex masses and, "_lumped", with the
-# mass counterterm: every vertex a third of its triangles' masses, as libuipc lumps.  Each first settles under its
+# law (edge_tau).  The MuJoCo methods have the mass counterterm ("_lumped"): every vertex a third of its
+# triangles' masses, as libuipc lumps (without it, a method's name without "_lumped", flexcomp's equal masses).  Each first settles under its
 # weight, then starts from there at the GT's start velocity at its own vertices, and is read at POINTS by
 # P1 interpolation on its own triangles, from its settled state.  The time is the wall time of the loop
 # of steps and reads (drive), after WARMUP steps; a run slower than CUT_SPEED of real time is cut, in the
@@ -177,7 +177,7 @@ def gt_check():
 # recorded as failed.  Every row has the GPU's name, the other processes computing on it (gpu_others)
 # and the machine's load.
 
-METHODS = ("mjw_membrane", "mjw_membrane_lumped", "mjw_edge", "mjw_edge_lumped", "gs_ipc")
+METHODS = ("mjw_membrane_lumped", "mjw_edge_lumped", "gs_ipc")      # the README's three methods
 SOLVER = {"membrane": "CG", "edge": "Newton"}     # MJWarp's: each stretch by the faster of the two (solver_check)
 CELLS = (5, 8, 10, 16, 20, 32, 40, 64, 80)        # along L: dx = 80 to 5 mm
 HS = (4e-3, 2e-3, 1e-3, 5e-4, 2.5e-4)             # s

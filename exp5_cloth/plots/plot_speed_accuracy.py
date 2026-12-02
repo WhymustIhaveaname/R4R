@@ -5,8 +5,7 @@ the GT's start velocity; x its wall time per simulated second on one GPU, y its 
 GT (swing.error).  Every run is drawn, faint; a method's line is its Pareto front, at each wall time the
 smallest error of its runs at that wall time or less.  A marker's size is the run's cell, dx = 40 cm /
 cells, its diameter linear in log dx.  A run above TOP is drawn on the top edge.  Runs cut (slower than
-1/100 of real time) or failed are not drawn.  MuJoCo's methods come twice: hollow, with flexcomp's equal
-vertex masses; filled, with the masses lumped by area.
+1/100 of real time) or failed are not drawn.  MuJoCo's methods with their masses lumped by area.
 
   python plots/plot_speed_accuracy.py
 """
@@ -34,12 +33,10 @@ STEPS = "h  4, 2, 1, 0.5, 0.25 ms"    # the steps tried on each mesh, every meth
 # what swing.py --solvers found (results/swing/check_solver_*.json): why each MJWarp method has the solver it has
 SOLVERS = ("MJWarp's elastic membrane by CG: Newton gives the same error 4 to 7 times slower on 40 cells and does not fit 64 and 80.",
            "Its edge equalities by Newton: CG is 5 times slower on 20 cells, its error 8% larger.")
-METHODS = {   # name: (label, engine, marker, filled), the README's order
-    "mjw_membrane": ("MJWarp flex, discrete", "mujoco", "s", False),
-    "mjw_membrane_lumped": ("MJWarp flex, discrete\n+ area-lumped masses", "mujoco", "s", True),
-    "mjw_edge": ("MJWarp flex, edge equality", "mujoco", "v", False),
-    "mjw_edge_lumped": ("MJWarp flex, edge equality\n+ area-lumped masses", "mujoco", "v", True),
-    "gs_ipc": ("Genesis FEM cloth, IPC", "genesis", "D", True),
+METHODS = {   # name: (label, engine, marker), the README's three methods
+    "mjw_membrane_lumped": ("MJWarp flex, discrete", "mujoco", "s"),
+    "mjw_edge_lumped": ("MJWarp flex, edge equality", "mujoco", "v"),
+    "gs_ipc": ("Genesis FEM cloth, IPC", "genesis", "D"),
 }
 TOP = 100.0   # %, the y axis's top
 LENGTH = 1e3 * hang.L   # mm
@@ -77,28 +74,21 @@ def main():
     style(ax)
     ax.set_xscale("log")
     ax.set_yscale("log")
-    for name, (label, engine, marker, filled) in METHODS.items():
+    for name, (label, engine, marker) in METHODS.items():
         pts = [(1 / r["speed"], 100 * r["error"], LENGTH / r["cells"]) for r in rows if r["method"] == name]
         if not pts:
             continue
         colour = ENGINE[engine]
         x, y, dx = np.array(pts).T
         fx, fy, fdx = np.array(front(pts)).T
-        if filled:
-            ax.scatter(x, np.minimum(y, TOP), s=size(dx), marker=marker, color=colour, alpha=0.3, edgecolors="none",
-                       zorder=2, clip_on=False)
-            ax.plot(fx, fy, "-", color=colour, lw=2, zorder=3)
-            ax.scatter(fx, fy, s=size(fdx), marker=marker, color=colour, edgecolors="white", linewidths=1.0, zorder=4)
-        else:
-            ax.scatter(x, np.minimum(y, TOP), s=size(dx), marker=marker, facecolors="none", edgecolors=colour, alpha=0.3,
-                       linewidths=1.0, zorder=2, clip_on=False)
-            ax.plot(fx, fy, "-", color=colour, lw=1.2, zorder=3)
-            ax.scatter(fx, fy, s=size(fdx), marker=marker, facecolors="white", edgecolors=colour, linewidths=1.3, zorder=4)
+        ax.scatter(x, np.minimum(y, TOP), s=size(dx), marker=marker, color=colour, alpha=0.3, edgecolors="none",
+                   zorder=2, clip_on=False)
+        ax.plot(fx, fy, "-", color=colour, lw=2, zorder=3)
+        ax.scatter(fx, fy, s=size(fdx), marker=marker, color=colour, edgecolors="white", linewidths=1.0, zorder=4)
         # an MJWarp method's solver, the faster of its two (swing.SOLVER)
         solver = {r["solver"] for r in rows if r["method"] == name} if engine == "mujoco" else set()
         assert len(solver) < 2, f"{name}: rows of more than one solver"
-        handles.append(Line2D([], [], ls="none", marker=marker, ms=8, color=colour, mec="white" if filled else colour,
-                              mfc=colour if filled else "white", mew=1.0 if filled else 1.3,
+        handles.append(Line2D([], [], ls="none", marker=marker, ms=8, color=colour, mec="white", mfc=colour, mew=1.0,
                               label=f"{label}\n{STEPS}" + "".join(f"; {x}" for x in solver)))
     plain = FuncFormatter(lambda v, _: f"{v:g}")
     for axis in (ax.xaxis, ax.yaxis):
@@ -119,7 +109,7 @@ def main():
               title="cells along 40 cm   \N{GREEK CAPITAL LETTER DELTA}x", title_fontsize=8.5, frameon=False,
               loc="lower left", bbox_to_anchor=(1.01, -0.02), labelspacing=0.55, alignment="left", ncol=2,
               columnspacing=1.2, prop={"family": "monospace", "size": 8.5})
-    lines = ["Faint: every run.  Line: each method's Pareto front.  Hollow: equal vertex masses."
+    lines = ["Faint: every run.  Line: each method's Pareto front."
              + ("  On the top edge: runs above 100%." if any(100 * r["error"] > TOP for r in rows) else ""),
              "Position error (%): the out-of-plane displacement against the continuum's, relative L2."]
     fig.text(0.5, 0.01, "\n".join(lines), ha="center", fontsize=8.5, color=INK2, linespacing=1.4)
