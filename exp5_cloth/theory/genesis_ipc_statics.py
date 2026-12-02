@@ -10,21 +10,22 @@ from theory import meshes
 from theory.rag import JAW, Z_LIFT, discrete_elastica, elastica
 
 
-def mesh_statics(n, k, Z=Z_LIFT, length=0.08, eta=100.0):
+def mesh_statics(n, k, Z=Z_LIFT, length=None, eta=100.0):
     """The lift in equilibrium on the n x n alternating mesh itself, as libuipc poses it: its hinge energy
     kappa 3 L0^2 theta^2 / (A1 + A2) on every interior edge; its membrane, per triangle of rest area A0,
     A0 [K_s (s_a^2 + eta max(s_a, 0)^3) + the same in b + K_g (F_a . F_b)^2], s_a = |F_a| - 1, F_a and F_b the
     deformation gradient along x and y, K_s = Y/2, K_g = Y/4 (strain_limiting_baraff_witkin_shell_2d.h); the masses
     lumped by area; a rigid frictionless table.  The solution repeats every two rows, so the unknowns are two
     vertices a column (x and z each); a patch's energy less that of a patch two rows shorter is one period's.
-    Returns the area under the lifted rag per width, and how the solve went."""
+    length: the free rag kept beyond the jaws, all of it by default.  Started from the column chain (discrete_elastica),
+    hanging.  Returns the area under the lifted rag per width, and how the solve went."""
     import torch
     from scipy.optimize import minimize
     from theory import genesis_ipc_linear as GL
     torch.set_num_threads(1)
     dx = C.RAG_SIDE / n
     jc = int(np.floor(JAW / dx + 1e-9))                       # the last held column
-    n_free = int(round(length / dx))
+    n_free = n - jc if length is None else int(round(length / dx))
     nx = jc + n_free
     kappa = k * C.D0 / 2
     T = lambda a: torch.tensor(a, dtype=torch.float64)        # noqa: E731
@@ -80,10 +81,10 @@ def mesh_statics(n, k, Z=Z_LIFT, length=0.08, eta=100.0):
             total = total + pa["sign"] * (proj * (a[:, 2] + b[:, 2] + c[:, 2]) / 3).sum()
         return float(total / (2 * dx))
 
-    z0 = discrete_elastica(dx, 3 * k * C.D0, Z, length=length, profile=True)[1:]      # the column chain, to start from
+    x0, z0 = discrete_elastica(dx, 3 * k * C.D0, Z, length=n_free * dx, profile=True)    # the column chain, a start
     u0 = np.zeros((n_free, 2, 2))
-    u0[:, :, 0] = ((jc + 1 + np.arange(n_free)) * dx)[:, None]
-    u0[:, :, 1] = np.clip(z0, 0, None)[:, None]
+    u0[:, :, 0] = (jc * dx + x0[1:])[:, None]
+    u0[:, :, 1] = np.clip(z0[1:], 0, None)[:, None]
     scale = 1.0 / (C.RAG_RHO_A * C.G * Z * 0.04 * 2 * dx)             # energies of order one
 
     def fun(v):
@@ -99,16 +100,24 @@ def mesh_statics(n, k, Z=Z_LIFT, length=0.08, eta=100.0):
 
 
 def kappa_statics(n, Z=Z_LIFT, k0=None):
-    """kappa / (D/2) at which mesh_statics lifts the continuum's area (the area goes as kappa^(1/4))."""
+    """kappa / (D/2) at which mesh_statics lifts the continuum's area: secant steps in ln kappa against ln area."""
     target = elastica(Z=Z)[1]
     k = kappa_chain(n, Z) if k0 is None else k0
-    for _ in range(4):
-        a = mesh_statics(n, k, Z)[0]
-        k_new = k * (target / a) ** 4
-        if abs(k_new / k - 1) < 2e-4:
-            return k_new
-        k = k_new
-    return k
+    return secant(lambda k: mesh_statics(n, k, Z)[0], target, k)
+
+
+def secant(area, target, k, slope=0.5, tol=2e-4, steps=8):
+    """The k at which area(k) is the target, by steps on ln area = slope ln k + const, the slope from the last two."""
+    prev = None
+    for _ in range(steps):
+        a = area(k)
+        if prev is not None and abs(np.log(k / prev[0])) > 1e-9:
+            slope = np.log(a / prev[1]) / np.log(k / prev[0])
+        k_new = k * (target / a) ** (1 / slope)
+        if abs(k_new / k - 1) < tol:
+            return float(k_new)
+        prev, k = (k, a), k_new
+    return float(k)
 
 
 def kappa_chain(n, Z=Z_LIFT):
@@ -118,4 +127,4 @@ def kappa_chain(n, Z=Z_LIFT):
     from scipy.optimize import brentq
     target = elastica(Z=Z)[1]
     dx = C.RAG_SIDE / n
-    return brentq(lambda k: discrete_elastica(dx, 3 * k * C.D0, Z) - target, 0.05, 5.0)
+    return brentq(lambda k: discrete_elastica(dx, 3 * k * C.D0, Z, length=C.RAG_SIDE - JAW) - target, 0.05, 5.0)

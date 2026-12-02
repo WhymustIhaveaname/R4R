@@ -12,7 +12,7 @@
 | 数值实验 | 对应的真实数据 |
 |---|---|
 | **Pilot, 布条和挂着的布**: 布条夹住一端, 无重力, 自由振动, 由弯曲模态定 $D^\star$. 布的上边夹住, 有重力, 由摆动模态定 MuJoCo edge equality 的 `solref` 和空气阻力的 `inertiabox`. 视频 (运动放大): [`results/video_pilot.mp4`](results/video_pilot.mp4). | 无, 只和同一网格的线性理论及连续体比. |
-| **拿起**: 30×30 cm 的洗碗布平铺在无摩擦的桌上, 夹爪夹住一条边, 平着提起 1 cm. 离开桌面的那段是 heavy elastica. 比抬起的布下面的面积, 参考是解析解. 视频: [`results/video_lift.mp4`](results/video_lift.mp4), 夹爪从桌面升到 1 cm, 每一帧是那个高度上的平衡. | **弯曲长度**: 纺织业的 cantilever 测试 (Peirce) 量的是同一个平衡; 棉布和毛巾布的弯曲刚度 (Szymańska 2025; Tania 2021; Krasteva 2015). |
+| **拿起**: 30×30 cm 的洗碗布平铺在无摩擦的桌上, 夹爪夹住一条边, 平着提起 10 cm, 一半的布离开桌面. 离开桌面的那段是 heavy elastica. 比抬起的布下面的面积, 参考是连续体的解. 视频: [`results/video_lift.mp4`](results/video_lift.mp4), 夹爪从桌面升到 10 cm, 每一帧是那个高度上的平衡. | **弯曲长度**: 纺织业的 cantilever 测试 (Peirce) 量的是同一种平衡; 棉布和毛巾布的弯曲刚度 (Szymańska 2025; Tania 2021; Krasteva 2015). |
 | **悬垂**: 同一块布放在直径 21 cm 的无摩擦圆台中央, 布的中心固定, 自然垂下. 比悬垂系数, 取多次摆放的平均. 视频: [`results/video_drape.mp4`](results/video_drape.mp4). | **悬垂**: Garcia-Camacho et al. 的方法, 同样的圆台; Household Cloth Object Set 三块抹布的悬垂比, Coltraro 四种布料的悬垂刚度. |
 
 ## 1. 模拟方法
@@ -51,21 +51,21 @@ GT 是这个模型最准的解: 连续体的布在自重张力下的面外模态
 - MuJoCo 的顶点质量要重整化: flexcomp 给每个顶点相同的质量, 边界上的顶点多背一倍. 改成按面积分配, 粗网格上的误差小好几倍.
 - 质量改对以后, MJWarp 的弹性膜和 Genesis 是同一张离散的布: libuipc 的铰链能量正好是 MuJoCo 弯曲能量的 3 倍, 各用布条的 counterterm, 两条线在精度上重合.
 - 剩下的误差来自扭转: 两个引擎的弯曲能量里, 扭转都是 Kirchhoff 板的 2 倍, 弯曲调对以后扭转偏硬. 加密网格和减小 $h$ 都去不掉, 一个刚度吸收不了.
-- 拿起不能直接用布条的 counterterm: 网格描不出 elastica 时要更硬. 这可以由同一网格的静力解算出来.
-- 悬垂验证不了 counterterm: 粗网格上最优的刚度不跟着理论走.
+- 拿起不能直接用布条的 counterterm: 网格描不出夹爪下的急弯时要更硬. 这可以由同一网格的静力解算出来.
+- 悬垂: 布条的 counterterm 大体管用, 但粗网格上不稳. Genesis 不重整化偏高 20% 到 40%, 重整化以后多在 4% 以内; MuJoCo 在 7.5 mm 以下也是这样. 格子和弯曲长度 (1.4 cm) 一样大时, 褶法随网格变, 重整化以后还剩 10% 到 17%, 有时比不重整化还差.
 - 最推荐 MJWarp 的弹性膜加按面积分配的质量, 用 CG: 误差和 Genesis 一样, 快一倍多. 布要放在世界原点附近 (第 3 节). 要接触 (夹持, 悬垂) 就用 Genesis: MJWarp 的 flex 和圆柱的接触有错 (第 3 节). edge equality 最慢.
 
 ## 2. 重整化
 
-要重整化的参数: 弯曲刚度 $D^\star$ (Genesis 里是 $\kappa^\star$), 阻尼 $\beta^\star$, MuJoCo 的顶点质量, edge equality 的时间常数 (`solref`), 空气阻力的 `inertiabox`. 每张图的横轴是 $\Delta x$ 或 $h$, 纵轴是参数的最优值; 圆圈或黑线是理论, 点是 run, 虚线是对点的拟合.
+要重整化的参数: 弯曲刚度 $D^\star$ (Genesis 里是 $\kappa^\star$), 阻尼 $\beta^\star$, MuJoCo 的顶点质量, edge equality 的时间常数 (`solref`), 空气阻力的 `inertiabox`. 每张图的横轴是 $\Delta x$ 或 $h$, 纵轴是参数的最优值; 圆圈或黑线是理论, 点是 run, 虚线是对点的拟合. 悬垂是唯一的例外: 纵轴是平均悬垂系数相对参考的误差, 比重整化和不重整化的 run.
 
 ### 2.1 MJWarp flex, `discrete`
 
 **Pilot.** 布条定 $D^\star = D\,S(\Delta x)\,T(h)$, $S$ 由同一网格的最低模态算出. 顶点质量相等时 $S - 1$ 随 $\Delta x$ 一阶变化; 改成按面积分配 (第 3 节) 以后, $S$ 正好是 Genesis 的 $3/S_D$ (2.3). $T(h) \approx 1$. 阻尼 $\zeta^\star = \zeta - \omega h/2 + \zeta(\omega h)^2/12$; run 偏离它, 是 float32 下膜多出的阻尼 (第 3 节), MuJoCo (float64) 上没有.
 
-**拿起.** 让抬起的布下面的面积等于解析的 heavy elastica, 定 $D^\star$. 理论是同一网格上的静力平衡 (MuJoCo 的 cotangent bending, Saint Venant-Kirchhoff 膜, 桌面的 soft contact), 按整块布的宽度解 (相等的顶点质量让两条侧边偏重). run 和理论对上. 粗网格描不出 3.75 cm 长的 elastica, 所以 $D^\star$ 比布条的大; 网格细到能描出它时, 两者趋于同一个值.
+**拿起.** 让抬起的布下面的面积等于连续体的 heavy elastica, 定 $D^\star$. 理论是同一网格上的静力平衡 (MuJoCo 的 cotangent bending, Saint Venant-Kirchhoff 膜, 桌面的 soft contact), 按整块布的宽度解 (相等的顶点质量让两条侧边偏重). run 用 MuJoCo (float64) 跑, 从挂着的形状开始 (从夹爪的高度落下会折在桌上), 和理论对上. 布的重量把夹爪下的弯拉得很急, 尺度 $\sqrt{D/\rho_A g Z}$ ≈ 5 mm; 粗网格描不出它, 所以 $D^\star$ 比布条的大. 最细的网格 (2.5 mm) 只有这个尺度的一半, 外推到 $\Delta x \to 0$ 还比布条的低 5% 到 10%, 要更细的网格才说得清.
 
-**悬垂.** 平均悬垂系数 $\propto D^{1/3}$. 同一个 $D$ 下布有几种褶法, 所以和实测一样, 读多次随机摆放的平均. 参考是最细的网格配布条的 $D^\star$. 顶点质量按面积分配, 用 MuJoCo (float64) 跑 (MJWarp 跑不了, 第 3 节). 1 cm 和更粗的网格上, 平均悬垂系数不随刚度单调变, $D^\star$ 不跟着理论走: 布在圆台边缘一个弯曲长度 (1.4 cm) 之内转过 90°, 格子和它一样大, 布条的 counterterm 管不了.
+**悬垂.** 同一个 $D$ 下布有几种褶法, 所以和实测一样, 读多次随机摆放的平均悬垂系数. 它只随刚度的 1/3 次方变, 反推最优刚度会把别的误差放大三倍, 所以这张图不画最优参数, 而是比平均悬垂系数相对参考的误差: 每个网格上用布条的 $D^\star$ (重整化) 和用 $D$ (不重整化) 各跑 16 次摆放, 参考是最细的网格 (6 mm) 配它的 $D^\star$. 理论: 重整化是 0, 不重整化是 $(D/D^\star)^{1/3} - 1$. 顶点质量按面积分配, 用 MuJoCo (float64) 跑 (MJWarp 跑不了, 第 3 节). 6 mm 上不重整化的误差和理论一致. 重整化在 7.5 到 12.5 mm 上把误差减小一半左右, 但还剩 ±10%: 布在圆台边缘一个弯曲长度 (1.4 cm) 之内转过 90°, 格子和它一样大, 褶法随网格变, 布条的 counterterm 管不了.
 
 <p align="center"><img src="results/fig_flow_mjw_discrete.png" alt="MJWarp discrete, strip" width="46%"> <img src="results/fig_lift_mjw_discrete.png" alt="MJWarp discrete, lift" width="25%"> <img src="results/fig_drape_mj_discrete.png" alt="MuJoCo discrete, drape" width="25%"></p>
 
@@ -76,9 +76,9 @@ GT 是这个模型最准的解: 连续体的布在自重张力下的面外模态
 - edge equality 的 `solref` 时间常数 $\tau^\star$: 让布在自重下伸长 1%. 理论是同一网格的静力解, 每条边是 MuJoCo 软约束的一根弹簧.
 - 空气阻力的 `inertiabox`: 让空气给摆动模态加 0.01 的阻尼比. 理论是 MuJoCo 的 inertia box 流体模型用在同一网格上.
 
-**拿起.** 同 2.1, 膜换成 edge equality ($\tau \propto \Delta x$), 理论里每条边是上面那根弹簧. run 和理论对上; 最细的两个网格 MJWarp 太慢, 用 MuJoCo (float64) 跑.
+**拿起.** 同 2.1, 膜换成 edge equality ($\tau \propto \Delta x$), 理论里每条边是上面那根弹簧. run 和理论对上.
 
-**悬垂.** 同 2.1. 平均悬垂系数随刚度单调变, 不同摆放的散布也小, 但粗网格上 $D^\star$ 仍不跟着理论走. 只有最细的两个网格 (7.5 mm 和 6 mm) 互相一致.
+**悬垂.** 同 2.1. 6 和 7.5 mm 上, 不重整化的误差和理论一致 (约 −10%), 重整化以后只剩 0.6%. 10 和 12.5 mm 上重整化反而更差 (+12% 到 +17%): 格子和弯曲长度一样大时, 布条的 counterterm 管不了.
 
 <p align="center"><img src="results/fig_flow_mjw_edge.png" alt="MJWarp edge equality, strip" width="46%"> <img src="results/fig_flow_mjw_solref.png" alt="MJWarp, solref" width="25%"> <img src="results/fig_flow_mjw_inertiabox.png" alt="MJWarp, inertiabox" width="25%"></p>
 
@@ -88,9 +88,9 @@ GT 是这个模型最准的解: 连续体的布在自重张力下的面外模态
 
 **Pilot.** 布条定 $\kappa^\star = (D/2)\,T(h)/S_D(\Delta x)$, $S_D$ 由同一网格的线性模型 (libuipc 的铰链能量, 按面积分配的质量) 算出. Genesis 的 $\kappa = D/2$ 偏硬, 网格变细也不回到 $D/2$. $T(h) \approx 1$, 所以 $\kappa^\star$ 只随 $\Delta x$ 改. 阻尼没有参数, 只有 backward Euler 自带的. 挂着的布的摆动只由重力和布长决定, 没有要重整化的参数.
 
-**拿起.** 同 2.1, 理论换成 libuipc 的能量和刚性桌面. run 和理论对上, 粗网格上 $\kappa^\star$ 同样比布条的大.
+**拿起.** 同 2.1, 理论换成 libuipc 的能量和刚性桌面. run 和理论对上, 粗网格上 $\kappa^\star$ 同样比布条的大. 网格细到 1.25 mm, 外推到 $\Delta x \to 0$ 和布条的一致: 描得出急弯时, 拿起要的就是布条的刚度.
 
-**悬垂.** 同 2.1. 5 到 15 mm 的网格上, $\kappa^\star$ 不跟着理论走. 更细的网格太慢.
+**悬垂.** 同 2.1, 每个网格 8 次摆放, 参考是 5 mm 配它的 $\kappa^\star$. 不重整化 ($\kappa = D/2$) 偏高 18% 到 42%, 和理论的 25% 到 28% 同量级; 重整化以后 15 和 12.5 mm 只差 −3% 到 −4%, 10 mm 还差 +12%. 更细的网格太慢.
 
 <p align="center"><img src="results/fig_flow_gs.png" alt="Genesis, pilot" width="32%"> <img src="results/fig_lift_gs.png" alt="Genesis, lift" width="32%"> <img src="results/fig_drape_gs.png" alt="Genesis, drape" width="32%"></p>
 
@@ -99,6 +99,7 @@ GT 是这个模型最准的解: 连续体的布在自重张力下的面外模态
 - MJWarp (float32) 的 flex 带膜弹性时 (`elastic2d` 含 stretch), 阻尼比 MuJoCo (float64) 多, 多出的部分随 $Y$, $h$ 和布离世界原点的距离变大. 只开弯曲 (`elastic2d="bend"`) 时没有. 频率不受影响.
 - MuJoCo 的 `discrete` 下, 关节阻尼 $c$ 会进入约束的有效质量 ($1/(m + hc)$), 让 edge equality 变硬. 读静止的形状前要去掉阻尼, 再等几秒.
 - `mj_setConst` 会把 `qpos` 重置成 `qpos0`. 改了阻尼或质量以后调它, 要在它之后再写回位置.
+- MuJoCo 的 `discrete` 在细的 flex 网格上 (2.5 mm 的布) effective-metric 的预条件解不收敛, 只打一个警告. 平衡态不受影响, 每一步的加速度会受影响.
 - MuJoCo 的 flexcomp 给每个顶点相同的质量, 边界上的顶点因此多背一倍, 没有材料参数能补. 要在编译以后把 `body_mass` 改成每个顶点周围三角形面积的三分之一.
 - MJWarp 的 flex 对圆柱 geom 会生成假接触: 三角形只有一个顶点在圆柱端面上方时, 它的边被算成从侧面穿进了圆柱, 法向水平. 平放在圆台上的布被弹起, 滑下去. 用长方体拼成圆台可以绕开.
 - MJWarp 会把一个 flex 和同一个 geom 之间相距 1 mm 以内的接触合并 (`_FLEX_CONTACT_DEDUP_TOLERANCE`), MuJoCo 不合并. soft contact 的刚度随行数增加, 所以 MJWarp 的接触更软. 把这个距离设成 0, 两者逐位相同.
@@ -130,13 +131,14 @@ GT 是这个模型最准的解: 连续体的布在自重张力下的面外模态
   - `run_flow.py`, `peirce.py`, `mjw_strip.py`, `mjw_hang.py`: Pilot 在 MuJoCo 里. 布条和挂着的布 (CPU); Peirce 悬臂; 布条, $\tau^\star$ 和 inertiabox$^\star$ (MJWarp).
   - `genesis_ipc_strip.py`, `genesis_ipc_hang.py`, `genesis_ipc_checks.py`: Pilot 在 Genesis 的 FEM cloth 里, 和它的设置的检查.
   - `genesis_pbd_strip.py`, `genesis_pbd_hang.py`: Pilot 在 Genesis 的 PBD cloth 里 (第 1 节说为什么不用它).
-  - `mjw_lift.py`, `run_genesis.py`: 拿起在 MJWarp 里; Genesis 的拿起和悬垂, 一次跑完.
-  - `mj_drape.py`: 悬垂在 MuJoCo (float64) 里.
+  - `mjw_lift.py`, `run_genesis.py`: 拿起在 MuJoCo 里 (CPU 或 MJWarp); Genesis 的拿起和悬垂, 一次跑完 (`compare` 同上).
+  - `mj_drape.py`: 悬垂在 MuJoCo (float64) 里; `compare` 跑每个网格重整化和不重整化的两组摆放.
   - `swing.py`: 精度和速度.
   - `video_pilot.py`, `video_mj.py`: 视频用的 run. Pilot (两个引擎); 拿起和悬垂 (MuJoCo).
 - `plots/`: 图和表.
-  - `plot_genesis.py`: `fig_flow_gs`, `fig_lift_gs`, `fig_drape_gs`.
-  - `plot_mjw.py`: `fig_flow_mjw_*`, `fig_lift_mjw_*`, `fig_drape_mj_*`.
+  - `plot_genesis.py`: `fig_flow_gs`, `fig_lift_gs`.
+  - `plot_mjw.py`: `fig_flow_mjw_*`, `fig_lift_mjw_*`.
+  - `plot_drape.py`: `fig_drape_gs`, `fig_drape_mj_*`.
   - `plot_speed_accuracy.py`: `fig_speed_accuracy`.
   - `video.py`: `video_pilot.mp4`, `video_lift.mp4`, `video_drape.mp4`, 每个实验一个, 三种方法并排.
   - `genesis_ipc_tables.py`, `genesis_pbd_summary.py`: NOTES 里 Genesis 两种布的表.

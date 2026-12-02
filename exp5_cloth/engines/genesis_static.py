@@ -2,8 +2,9 @@
 over a disc, each solved for equilibrium by backward Euler at a long step (its fixed point is the static
 equilibrium at any h), with gravity and contact.
 
-lift:  the 30 x 30 cm rag (common.RAG_SIDE, rho_A = 0.2 kg/m^2, D = 5 uN m) flat on the table, the strip x <= JAW of
-       its edge x = 0 held flat at height Z (a gripper's jaws); the rest lies on the table or hangs from the jaws.
+lift:  the 30 x 30 cm rag (common.RAG_SIDE, rho_A = 0.2 kg/m^2, D = 5 uN m) on the table, the strip x <= JAW of
+       its edge x = 0 held flat at height Z (a gripper's jaws, 10 cm: half the rag off the table); the rest hangs
+       from the jaws or lies on the table.  It starts hanging as the column chain (discrete_elastica) at its kappa.
        Read: the area under the lifted rag per unit width, int (z - z_rest) dx dy / W over the free part, m^2/m,
        z_rest the height of the far edge's settled strip.  The references: the heavy elastica (theory/rag.py), and the
        same lift solved for equilibrium on the same mesh with libuipc's energies (theory/genesis_ipc_statics.py).  --mu 0: a
@@ -36,7 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))          # exp5_clo
 
 from theory import common as C  # noqa: E402
 from theory import meshes  # noqa: E402
-from theory.rag import DISC_R, DISC_TOP, JAW, Z_LIFT, lifted_area, projected_area  # noqa: E402
+from theory.rag import DISC_R, DISC_TOP, JAW, Z_LIFT, discrete_elastica, lifted_area, projected_area  # noqa: E402
 
 OUT = C.RESULTS / "static_gs"
 D_HAT, EPS_V = 1e-3, 1e-4
@@ -130,7 +131,21 @@ def settle(sc, ent, steps=STEPS, tol=1e-6, about_axis=False, frames=None):
     return x0, move, i + 1
 
 
-def lift(n, k, mu=C.MU_TABLE, frames=None):
+def hanging(pts, n, k, Z, z0):
+    """The rag hanging as the column chain at the jaws' height Z over the table (discrete_elastica with libuipc's
+    bending 3 kappa per column edge), every row alike: a start, which the run moves to its own equilibrium."""
+    dx = C.RAG_SIDE / n
+    jc = int(np.floor(JAW / dx + 1e-9))
+    xc, zc = discrete_elastica(dx, 3 * k * C.D0, Z, length=(n - jc) * dx, profile=True)
+    i = np.round(pts[:, 0] / dx).astype(int)
+    x = pts.copy()
+    free = i > jc
+    x[free, 0] = jc * dx + xc[i[free] - jc]
+    x[:, 2] = z0 + np.where(free, np.clip(zc[np.clip(i - jc, 0, None)], 0, None), Z)
+    return x
+
+
+def lift(n, k, mu=C.MU_TABLE, Z=Z_LIFT, frames=None):
     import genesis as gs
     from engines import genesis_ipc_cloth as G
     G.init()
@@ -139,47 +154,40 @@ def lift(n, k, mu=C.MU_TABLE, frames=None):
     z0 = C.RAG_RADIUS + 1.05 * D_HAT
     pts[:, 2] = z0
     held = pts[:, 0] <= JAW + 1e-9
-    target = pts[held].copy()
-    target[:, 2] += Z_LIFT
-    sc, ent, masses = scene(pts, tris, k, fixed=held, fixed_pos=target,
-                            rigid=[(gs.morphs.Plane(), mu ** 2)])
+    start = hanging(pts, n, k, Z, z0)
+    sc, ent, masses = scene(pts, tris, k, fixed=held, fixed_pos=start[held], rigid=[(gs.morphs.Plane(), mu ** 2)],
+                            start=start)
     t0 = time.time()
-    x, move, steps = settle(sc, ent, frames=frames)
+    x, move, steps = settle(sc, ent, tol=1e-9, frames=frames)        # the hanging rag creeps: 1e-6 stops it early
     wall = time.time() - t0
     G.release(sc)
     z_rest = float(np.median(x[pts[:, 0] > C.RAG_SIDE - 0.05, 2]))     # the part that lies on the table, settled
     lifted = lifted_area(pts, x, tris, z_rest)
-    Z = float(x[held, 2].mean() - z_rest)                              # the jaws over the settled rag
-    return dict(n=n, k=k, mu=mu, dx=C.RAG_SIDE / n, lifted=lifted, Z=Z, z_rest=z_rest, move=move, steps=steps,
-                wall=wall, tris=tris, held=held)
+    Z_read = float(x[held, 2].mean() - z_rest)                         # the jaws over the settled rag
+    return dict(n=n, k=k, mu=mu, dx=C.RAG_SIDE / n, lifted=lifted, Z=Z_read, z_rest=z_rest, move=move, steps=steps,
+                wall=wall, tris=tris, held=held, x=x)
 
 
 LIFT_STEPS = 20
 
 
 def lift_path(n, k, mu=C.MU_TABLE):
-    """The lift as the jaws rise from the table to Z_LIFT: the rag flat on it, then the equilibrium with the held strip
-    at each of LIFT_STEPS heights in turn, each solved from the last.  The table has no friction, so the last is the
-    lift's own equilibrium, whatever the path.  (heights, positions)."""
-    import genesis as gs
-    from engines import genesis_ipc_cloth as G
-    G.init()
-    pts, tris = meshes.make("alternating", C.RAG_SIDE, C.RAG_SIDE, n, n)
-    pts = pts.copy()
-    z0 = C.RAG_RADIUS + 1.05 * D_HAT
-    pts[:, 2] = z0
-    held = pts[:, 0] <= JAW + 1e-9
+    """The lift as the jaws rise from the table to Z_LIFT: the rag flat on it, then its equilibrium with the jaws at
+    each of LIFT_STEPS heights, each run as lift's.  The table has no friction, so the last is the lift's own
+    equilibrium, whatever the path.  (heights, positions, triangles, held)."""
     heights = Z_LIFT * np.arange(LIFT_STEPS + 1) / LIFT_STEPS
-    frames = [pts.copy()]
-    for z in heights[1:]:
-        target = pts[held].copy()
-        target[:, 2] += z
-        sc, ent, _ = scene(pts, tris, k, fixed=held, fixed_pos=target, rigid=[(gs.morphs.Plane(), mu ** 2)],
-                           start=frames[-1])
-        x, move, steps = settle(sc, ent)
-        G.release(sc)
+    frames = []
+    for z in heights:
+        if z == 0:
+            pts, tris = meshes.make("alternating", C.RAG_SIDE, C.RAG_SIDE, n, n)
+            x = pts.copy()
+            x[:, 2] = C.RAG_RADIUS + 1.05 * D_HAT
+            held = x[:, 0] <= JAW + 1e-9
+        else:
+            r = lift(n, k, mu, Z=z)
+            x, tris, held = r["x"], r["tris"], r["held"]
+            print(f"jaws at {z * 1e3:.1f} mm: {r['steps']} steps, last move {r['move']:.1e} m", flush=True)
         frames.append(x)
-        print(f"jaws at {z * 1e3:.2f} mm: {steps} steps, last move {move:.1e} m", flush=True)
     return heights, frames, tris, held
 
 
@@ -260,6 +268,7 @@ if __name__ == "__main__":
         info = drape(a.n, a.k, a.seed, frames=frames)
         name = tag(a.what, a.n, a.k, seed=a.seed)
     tris, held = info.pop("tris"), info.pop("held")
+    info.pop("x", None)
     if a.video:
         (C.RESULTS / "video").mkdir(exist_ok=True)
         np.savez_compressed(C.RESULTS / "video" / f"gs_{a.what}.npz", tris=tris, held=held, x=np.array(frames, np.float32),

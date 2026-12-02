@@ -42,6 +42,8 @@ def lift_at(method, k, z):
     q, _ = mjcloth.vertex_dofs(m, len(pts))
     m_v = float(mjcloth.vertex_mass(m).max())
     qpos, qvel = np.zeros(m.nq), np.zeros(m.nv)
+    free = q[:, 0] >= 0
+    qpos[q[free].ravel()] = ML.chain_start(LIFT_N, k, method)[free].ravel()      # hanging, as the runs start
     for rate, T in ML.PHASES:
         m.dof_damping[:] = rate * m_v
         d = mujoco.MjData(m)

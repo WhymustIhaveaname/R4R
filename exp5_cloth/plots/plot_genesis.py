@@ -9,14 +9,11 @@ fig_flow_gs:   the pilot's strip.  kappa* fitted to the continuum's first mode a
 fig_lift_gs:   the lift.  kappa* at which the area under the lifted rag is the heavy elastica's, from a scan of
                kappa on each mesh (engines/genesis_static.py lift, frictionless table); theory, the same lift solved for
                equilibrium on the same mesh (theory/genesis_ipc_statics.py).
-fig_drape_gs:  the drape.  kappa* at which the mean drape coefficient over the placements is the 5 mm mesh's at the
-               strip's kappa*, from three kappa on each mesh, sixteen placements each (engines/genesis_static.py drape);
-               theory, the strip's; a bar of one standard error on each dot, and no fit: the dots follow no law.
-               drape_table prints the means, their spread and their slope in kappa.
+The drape's figure, fig_drape_gs, is plots/plot_drape.py's.
 
   python plots/plot_genesis.py theory            # results/genesis_ipc/theory_dx.json: the strip's theory on dense dx (2 min)
   python plots/plot_genesis.py lift_theory 30 45 60 90 120 180 240    # the lift's theory, results/static_gs/lift_statics_n*.json
-  python plots/plot_genesis.py [flow lift drape drape_table]  # results/fig_{flow,lift,drape}_gs.{png,pdf}
+  python plots/plot_genesis.py [flow lift]      # results/fig_{flow,lift}_gs.{png,pdf}
 """
 
 import functools
@@ -56,13 +53,10 @@ def strip_theory():
     return th[:, 0] * 1e3, 1 / th[:, 1]
 
 
-def figure(name, rows, what, theory_label, dots_label, caption, theory_c=None, fit=True):
-    """rows: [(dx in mm, kappa* / (D/2) from the runs, the theory's)], or with a fourth entry, the runs' standard
-    error, drawn as a bar.  theory_c: (c_0, c_1) of the theory, in the plot's units, if it comes from more points
-    than the rings.  fit: draw the fit to the runs (not where they follow no law)."""
-    rows = sorted(rows)
-    err = 100 * np.array([r[3] for r in rows]) if len(rows[0]) > 3 else None
-    dx, k_run, k_th = (np.array(v, float) for v in zip(*(r[:3] for r in rows)))
+def figure(name, rows, what, theory_label, dots_label, caption, theory_c=None):
+    """rows: [(dx in mm, kappa* / (D/2) from the runs, the theory's)].  theory_c: (c_0, c_1) of the theory, in the
+    plot's units, if it comes from more points than the rings."""
+    dx, k_run, k_th = (np.array(v, float) for v in zip(*sorted(rows)))
     y_run, y_th = 100 * (k_run - 1), 100 * (k_th - 1)
     use_house_style()
     fig, ax = plt.subplots(figsize=SIZE)
@@ -71,14 +65,11 @@ def figure(name, rows, what, theory_label, dots_label, caption, theory_c=None, f
         theory_c = quadratic(dx, y_th)[0]
     ax.plot(dx, y_th, "o", ms=12, mfc="none", mec=INK, mew=1.2, zorder=2,
             label=f"theory, {theory_label}:\n$c_0$ = {num(theory_c[0])}, $c_1$ = {num(theory_c[1])}")
-    if fit:
-        c, r2 = quadratic(dx, y_run)
-        xd = np.linspace(0, dx.max() * 1.05, 200)
-        ax.plot(xd, c[0] + c[1] * xd + c[2] * xd ** 2, color=FIT_COLOR, lw=2, ls="--", zorder=1,
-                label=f"fit: $c_0 + c_1 \\Delta x + c_2 \\Delta x^2$, $R^2$ = {r2:.4f}\n"
-                      f"$c_0$ = {num(c[0])}, $c_1$ = {num(c[1])}, $c_2$ = {num(c[2])}")
-    if err is not None:
-        ax.errorbar(dx, y_run, yerr=err, fmt="none", ecolor=RENORM, elinewidth=1.2, capsize=2.5, zorder=3)
+    c, r2 = quadratic(dx, y_run)
+    xd = np.linspace(0, dx.max() * 1.05, 200)
+    ax.plot(xd, c[0] + c[1] * xd + c[2] * xd ** 2, color=FIT_COLOR, lw=2, ls="--", zorder=1,
+            label=f"fit: $c_0 + c_1 \\Delta x + c_2 \\Delta x^2$, $R^2$ = {r2:.4f}\n"
+                  f"$c_0$ = {num(c[0])}, $c_1$ = {num(c[1])}, $c_2$ = {num(c[2])}")
     ax.plot(dx, y_run, "o", ms=5, color=RENORM, mec="white", mew=0.6, zorder=4, label=dots_label)
     ax.set_xlim(0, dx.max() * 1.05)
     ax.set_xlabel(r"$\Delta x$ (mm)", fontsize=9)
@@ -173,67 +164,9 @@ def lift():
     figure("fig_lift_gs", rows, "the lift", "the same mesh in equilibrium", "runs, one fit per mesh", caption)
 
 
-# ---- the drape ----------------------------------------------------------------------------------------
-
-DRAPE_REF = 60            # cells a side of the reference mesh, 5 mm
-
-
-def drape_levels():
-    """n -> (the mean over its runs of ln(coefficient) - ln(kappa / (D/2)) / 3, its standard error, the runs):
-    the drape coefficient goes as kappa^(1/3) (the overhang bends within a bending length (D / rho_A g)^(1/3) of
-    the disc's edge), and one run is one placement, so a mesh's reading is its mean over the placements.  Only the
-    placements run at every kappa count, so that the mean is balanced."""
-    from engines import genesis_static as GT
-    from runs import run_genesis as RG
-    runs = {}
-    for p in sorted(GT.OUT.glob("drape_n*_k*_s*.json")):
-        r = json.loads(p.read_text())
-        runs.setdefault(r["n"], []).append(r)
-    out = {}
-    for n, rs in sorted(runs.items()):
-        whole = {seed for seed in {r["seed"] for r in rs} if {r["k"] for r in rs if r["seed"] == seed} >= set(RG.DRAPE_KS)}
-        rs = [r for r in rs if r["seed"] in whole]
-        v = np.log([r["drape"] for r in rs]) - np.log([r["k"] for r in rs]) / 3
-        out[n] = (float(v.mean()), float(v.std(ddof=1) / np.sqrt(len(v))), rs)
-    return out
-
-
-def drape_table():
-    """Per mesh and kappa: the mean coefficient over the placements, one run's standard deviation, the folds; and
-    the slope of ln(mean) against ln(kappa)."""
-    for n, (_, _, rs) in drape_levels().items():
-        ks = sorted({r["k"] for r in rs})
-        means = []
-        for k in ks:
-            d = np.array([r["drape"] for r in rs if r["k"] == k])
-            f = sorted(r["folds"] for r in rs if r["k"] == k)
-            means.append(d.mean())
-            print(f"n {n} k {k:g}: mean {d.mean():.4f} sd {d.std(ddof=1):.4f} ({100 * d.std(ddof=1) / d.mean():.1f}%) "
-                  f"se {d.std(ddof=1) / np.sqrt(len(d)):.4f}  {len(d)} placements, folds {f[0]} to {f[-1]}")
-        if len(ks) > 1:
-            print(f"n {n}: slope of ln(mean) against ln(kappa) {np.polyfit(np.log(ks), np.log(means), 1)[0]:.3f} (theory 1/3)")
-
-
-def drape():
-    lv = drape_levels()
-    tx, tk = strip_theory()
-    c_th = quadratic(tx, 100 * (tk - 1))[0]
-    theory = lambda dx: 1 + (c_th[0] + c_th[1] * dx + c_th[2] * dx ** 2) / 100        # noqa: E731
-    dx_ref = C.RAG_SIDE / DRAPE_REF * 1e3
-    k_ref = theory(dx_ref)
-    rows = []
-    for n, (level, se, _) in lv.items():
-        if n != DRAPE_REF:
-            k_star = k_ref * float(np.exp(3 * (lv[DRAPE_REF][0] - level)))
-            rows.append((C.RAG_SIDE / n * 1e3, k_star, theory(C.RAG_SIDE / n * 1e3), 3 * se * k_star))
-    caption = KAPPA + "  " + r"$c_i$ (% / mm$^i$): the coefficients.  Bars: one standard error."
-    figure("fig_drape_gs", rows, "the drape", "the pilot's strip", "runs, the mean over the placements", caption,
-           theory_c=c_th, fit=False)
-
-
 if __name__ == "__main__":
     if sys.argv[1:2] == ["lift_theory"]:
         lift_theory(*sys.argv[2:])
     else:
-        for w in sys.argv[1:] or ["flow", "lift", "drape"]:
+        for w in sys.argv[1:] or ["flow", "lift"]:
             globals()[w]()

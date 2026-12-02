@@ -40,7 +40,7 @@ MOTION = {"strip": 0.015, "sheet": 0.04}      # m: the largest displacement draw
 CAMERA = {   # lookat, distance, azimuth, elevation
     "strip": ((0.045, 0.02, 0.0), 0.13, 112.0, -14.0),
     "sheet": ((0.0, 0.0, 0.25), 0.72, 28.0, -6.0),
-    "lift": ((0.075, 0.03, 0.005), 0.2, 95.0, -8.0),
+    "lift": ((0.1, 0.0, 0.05), 0.42, 95.0, -6.0),
     "drape": ((0.0, 0.0, 0.24), 0.62, 60.0, -22.0),
 }
 NORMAL = {"strip": 2, "sheet": 1, "lift": 2}  # the axis across the held cloth, along which the jaws close

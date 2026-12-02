@@ -62,7 +62,7 @@ def _integral(f, r, order=24):
     return r * (f(r[..., None] * u) * w).sum(-1)
 
 
-def mesh_statics(n, k, method, Z=Z_LIFT, length=0.08, verbose=False, start=None):
+def mesh_statics(n, k, method, Z=Z_LIFT, length=None, verbose=False, start=None):
     """The lift in equilibrium on the n x n alternating mesh as MuJoCo poses it: energies' bending and membrane,
     the equal vertex masses rho_A S^2 / (n + 1)^2, and the table's soft contact, one row per vertex, as a spring of
     row_force on the vertex's depth with A_hat = 1 / m.  Heights are from the contact's zero; the settled rag lies
@@ -78,7 +78,7 @@ def mesh_statics(n, k, method, Z=Z_LIFT, length=0.08, verbose=False, start=None)
     tau = edge_tau(dx)
     s0 = sink()
     jc = int(np.floor(JAW / dx + 1e-9))                       # the last held column
-    n_free = int(round(length / dx))
+    n_free = n - jc if length is None else int(round(length / dx))
     nx = jc + n_free
     T = lambda a: torch.tensor(np.asarray(a), dtype=torch.float64)        # noqa: E731
     patches = []
@@ -121,11 +121,11 @@ def mesh_statics(n, k, method, Z=Z_LIFT, length=0.08, verbose=False, start=None)
             total = total + pa["sign"] * (proj * ((a[:, 2] + b[:, 2] + c[:, 2]) / 3 + s0)).sum()
         return float(total / (2 * dx))
 
-    # the start: the continuum's column chain on a rigid table, let down by the sink
-    z0 = rag.discrete_elastica(dx, 2 * k * C.D0, Z, length=length, profile=True)[1:]
+    # the start: the continuum's column chain on a rigid table, hanging, let down by the sink
+    x0, z0 = rag.discrete_elastica(dx, 2 * k * C.D0, Z, length=n_free * dx, profile=True)
     u0 = np.zeros((n_free, 2, 2))
-    u0[:, :, 0] = ((jc + 1 + np.arange(n_free)) * dx)[:, None]
-    u0[:, :, 1] = (np.clip(z0, 0, None) - s0)[:, None]
+    u0[:, :, 0] = (jc * dx + x0[1:])[:, None]
+    u0[:, :, 1] = (np.clip(z0[1:], 0, None) - s0)[:, None]
     v = torch.tensor((u0 if start is None else np.asarray(start)).ravel(), dtype=torch.float64)
     hess = torch.func.hessian(energy)
     grad = torch.func.grad(energy)
@@ -243,7 +243,7 @@ def full_statics(n, k, method, Z=Z_LIFT, length=None, start=None, verbose=False)
         return e, g, H
 
     if start is None:
-        _, info = mesh_statics(n, k, method, Z, length=min(0.08, (nx - jc) * dx))
+        _, info = mesh_statics(n, k, method, Z, length=(nx - jc) * dx)
         u = np.array(info["profile"])                                     # (columns, parity, x z), heights from the contact's zero
         X = pts.copy()
         X[:, 2] = np.where(free, -s0, Z - s0)
@@ -282,31 +282,23 @@ def full_statics(n, k, method, Z=Z_LIFT, length=None, start=None, verbose=False)
 
 
 def k_statics(n, method, Z=Z_LIFT, k0=None, full=True, verbose=False):
-    """k = D* / D at which the mesh in equilibrium lifts the heavy elastica's area (the area goes as D^(1/4)): the
-    run's own mesh (full_statics), started at the infinitely wide mesh's k, or that one (mesh_statics) with full
-    off."""
+    """k = D* / D at which the mesh in equilibrium lifts the heavy elastica's area (secant steps in ln k against
+    ln area): the run's own mesh (full_statics), started at the infinitely wide mesh's k, or that one (mesh_statics)
+    with full off."""
+    from theory.genesis_ipc_statics import secant
     target = rag.elastica(Z=Z)[1]
-    k = 1.5 if k0 is None else k0
-    for _ in range(8):
-        a = mesh_statics(n, k, method, Z)[0]
-        k_new = k * (target / a) ** 4
-        if abs(k_new / k - 1) < 1e-6:
-            break
-        k = k_new
-    k_wide = float(k_new)
+    k_wide = secant(lambda k: mesh_statics(n, k, method, Z)[0], target, 1.5 if k0 is None else k0, tol=1e-6)
     if not full:
         return k_wide, k_wide
-    k, X = k_wide, None
-    for _ in range(8):
-        a, info = full_statics(n, k, method, Z, start=X, verbose=verbose)
-        X = info["X"]
-        k_new = k * (target / a) ** 4
+    X = [None]
+
+    def area(k):
+        a, info = full_statics(n, k, method, Z, start=X[0], verbose=verbose)
+        X[0] = info["X"]
         if verbose:
-            print(f" k {k:.6f} area / elastica {a / target:.7f} -> {k_new:.6f} (newton {info['nit']}, |g| {info['grad']:.1e})", flush=True)
-        if abs(k_new / k - 1) < 1e-6:
-            break
-        k = k_new
-    return float(k_new), k_wide
+            print(f" k {k:.6f} area / elastica {a / target:.7f} (newton {info['nit']}, |g| {info['grad']:.1e})", flush=True)
+        return a
+    return secant(area, target, k_wide, tol=1e-6), k_wide
 
 
 def k_scan(n, method, ks, Z=Z_LIFT):

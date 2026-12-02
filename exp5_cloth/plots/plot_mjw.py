@@ -1,5 +1,4 @@
-"""MuJoCo's flex with `discrete`, in MJWarp (MuJoCo float64 for the drape): the parameter each mesh or step needs,
-against dx or h.
+"""MuJoCo's flex with `discrete`, in MJWarp: the parameter each mesh or step needs, against dx or h.
 
 Every figure as experiment 4's: across, the discretization; up, the parameter at which the run reads as the
 reference; black, the theory (a line where it is a function of h, rings where it exists per mesh); dots, the
@@ -19,11 +18,9 @@ fig_lift_mjw_discrete, fig_lift_mjw_edge:  the lift (mjw_lift.py), with the elas
                         of the rigidity on each mesh; theory, the same lift in equilibrium on the same mesh.  With
                         edge equalities MJWarp takes hours a run at 5 and 2.5 mm: hollow dots, MuJoCo (float64).
 
-fig_drape_mj_discrete, fig_drape_mj_edge:  the drape (mj_drape.py), in MuJoCo 4.0.0 (float64).  D* at which the
-                        mean drape coefficient over random placements is the finest mesh's at the strip's D*; theory,
-                        the strip's.
+The drape's figures, fig_drape_mj_discrete and fig_drape_mj_edge, are plots/plot_drape.py's.
 
-  python plots/plot_mjw.py [strip edge hang lift drape]     # every figure from the stored files
+  python plots/plot_mjw.py [strip edge hang lift]     # every figure from the stored files
 """
 
 import json
@@ -74,13 +71,11 @@ def quadratic(x, y):
     return c, 1 - np.sum((y - fit) ** 2) / np.sum((y - np.mean(y)) ** 2)
 
 
-def figure(name, rows, what, theory_label, dots_label, caption, ylabel, percent=False, fit=True, other=(),
-           other_label=None, yerr=None, engine=None):
+def figure(name, rows, what, theory_label, dots_label, caption, ylabel, percent=False, other=(), other_label=None,
+           engine=None):
     """plot_genesis.py's figure.  rows: [(dx in mm, the parameter from the runs, the theory's)], drawn in its own
-    units, or with percent as 100 (value - 1), a ratio to the true parameter.  fit: draw the fit to the dots.
-    other: rows from another engine on meshes these runs do not reach, drawn as hollow dots under other_label; the
-    fit takes both kinds.  yerr: dx (mm) -> one standard error of the run's value, as
-    a fraction of it, drawn as a bar.  engine: the title's first line, if not MJWarp's."""
+    units, or with percent as 100 (value - 1), a ratio to the true parameter.  other: rows from another engine,
+    drawn as hollow dots under other_label; the fit takes both kinds.  engine: the title's, if not MJWarp's."""
     val = lambda v: 100 * (np.asarray(v, float) - 1) if percent else np.asarray(v, float)      # noqa: E731
     dx, v_run, v_th = (np.array(v, float) for v in zip(*sorted(rows)))
     ox, o_run, o_th = (np.array(v, float) for v in zip(*sorted(other))) if other else (np.zeros(0),) * 3
@@ -91,15 +86,11 @@ def figure(name, rows, what, theory_label, dots_label, caption, ylabel, percent=
     theory_c = quadratic(ax_, val(a_th))[0]
     ax.plot(ax_, val(a_th), "o", ms=12, mfc="none", mec=INK, mew=1.2, zorder=2,
             label=f"theory, {theory_label}:\n$c_0$ = {num(theory_c[0])}, $c_1$ = {num(theory_c[1])}")
-    if fit:
-        c, r2 = quadratic(ax_, val(a_run))
-        xd = np.linspace(0, ax_.max() * 1.05, 200)
-        ax.plot(xd, c[0] + c[1] * xd + c[2] * xd ** 2, color=FIT_COLOR, lw=2, ls="--", zorder=1,
-                label=f"fit: $c_0 + c_1 \\Delta x + c_2 \\Delta x^2$, $R^2$ = {r2:.4f}\n"
-                      f"$c_0$ = {num(c[0])}, $c_1$ = {num(c[1])}, $c_2$ = {num(c[2])}")
-    if yerr:
-        ax.errorbar(dx, val(v_run), yerr=[(100 if percent else 1) * v * yerr[d] for d, v in zip(dx, v_run)], fmt="none",
-                    ecolor=RENORM, elinewidth=1.2, capsize=3, zorder=3)
+    c, r2 = quadratic(ax_, val(a_run))
+    xd = np.linspace(0, ax_.max() * 1.05, 200)
+    ax.plot(xd, c[0] + c[1] * xd + c[2] * xd ** 2, color=FIT_COLOR, lw=2, ls="--", zorder=1,
+            label=f"fit: $c_0 + c_1 \\Delta x + c_2 \\Delta x^2$, $R^2$ = {r2:.4f}\n"
+                  f"$c_0$ = {num(c[0])}, $c_1$ = {num(c[1])}, $c_2$ = {num(c[2])}")
     ax.plot(dx, val(v_run), "o", ms=5, color=RENORM, mec="white", mew=0.6, zorder=4, label=dots_label)
     if len(ox):
         ax.plot(ox, val(o_run), "o", ms=5, mfc="white", mec=RENORM, mew=1.2, zorder=3, label=other_label)
@@ -251,7 +242,7 @@ def lift_fits(method, engine="mjw"):
             # the area at rest: from a wide start the mean of the readings from 0.6 s on (the rag is at rest by 0.5 s;
             # the CG solver, used where MJWarp's Newton fails, leaves a jitter)
             tail = [a_ for _, t_, a_, _ in r["trace"] if t_ >= 0.6] if r.get("start") == "wide" else []
-            area = float(np.mean(tail)) if tail else r["lifted"]
+            area = float(np.mean(tail)) if tail else r["lifted_tail"] if r.get("start") == "chain" else r["lifted"]
             scans.setdefault(r["n"], []).append((r["k"], area / elastica(round(r["Z"] * 1e6)), r["Z"]))
     out = {}
     for n, scan in sorted(scans.items()):
@@ -264,48 +255,32 @@ def lift_fits(method, engine="mjw"):
 
 
 def lift_figures():
+    """The lift's runs are MuJoCo 4.0.0's (float64, on the CPU), the model MJWarp runs; MJWarp's, where there are any,
+    are drawn as hollow dots."""
     from runs import mjw_lift as ML
     for method, name, how in (("membrane", "fig_lift_mjw_discrete", "elastic membrane"),
                               ("edge", "fig_lift_mjw_edge", "edge equalities for the stretch")):
-        rows, fits = [], lift_fits(method)
-        for n, (k_fit, Z) in fits.items():
-            p = ML.OUT / f"theory_{method}_n{n}.json"
-            if not p.exists():
-                print(f"lift {method} n {n}: no theory yet (python runs/mjw_lift.py theory --method {method} --n {n} --ks ...)")
-                continue
-            th = json.loads(p.read_text())
-            assert abs(th["Z"] / Z - 1) < 1e-4, f"the theory's Z {th['Z']} is not the runs' {Z}"
-            rows.append((C.RAG_SIDE / n * 1e3, k_fit, th["k"]))
-        if len(rows) < 3:
+        sets = []
+        for engine in ("mj", "mjw"):
+            rows = []
+            for n, (k_fit, Z) in lift_fits(method, engine).items():
+                p = ML.OUT / f"theory_{method}_n{n}.json"
+                if not p.exists():
+                    print(f"lift {method} n {n}: no theory yet (python runs/mjw_lift.py theory --method {method} --n {n} --ks ...)")
+                    continue
+                th = json.loads(p.read_text())
+                assert abs(th["Z"] / Z - 1) < 1e-4, f"the theory's Z {th['Z']} is not the runs' {Z}"
+                rows.append((C.RAG_SIDE / n * 1e3, k_fit, th["k"]))
+            sets.append(rows)
+        if len(sets[0]) < 3:
             continue
-        # where MJWarp takes hours a run (edge equalities at 5 and 2.5 mm): MuJoCo 4.0.0 (float64), the same scan
-        other = [(C.RAG_SIDE / n * 1e3, k_fit, json.loads((ML.OUT / f"theory_{method}_n{n}.json").read_text())["k"])
-                 for n, (k_fit, _) in lift_fits(method, "mj").items() if n not in fits]
         caption = D_STAR + "  " + r"$c_i$ (% / mm$^i$): the coefficients."
-        figure(name, rows, f"the lift, {how}", "the same mesh in equilibrium", "runs, one fit per mesh", caption,
-               r"$D^\star / D - 1$ (%)", percent=True, other=other,
-               other_label="runs, MuJoCo (float64)")
-
-
-def drape_figures():
-    """The drape (mj_drape.py), in MuJoCo 4.0.0 (float64): MJWarp cannot run it (README, section 3)."""
-    from runs import mj_drape as MD
-    for stretch, name, how in (("membrane", "fig_drape_mj_discrete", "elastic membrane"),
-                               ("edge", "fig_drape_mj_edge", "edge equalities for the stretch")):
-        rows = MD.fits(stretch)
-        if len(rows) < 3:
-            print(f"drape {stretch}: {len(rows)} meshes only")
-            continue
-        rows = rows[:-1]        # the finest mesh, the last, is the reference
-        caption = D_STAR + "  " + r"$c_i$ (% / mm$^i$): the coefficients.  Bars: one standard error."
-        figure(name, [(dx, k, th) for dx, k, _, th, _ in rows], f"the drape, {how}", "the pilot's strip",
-               "runs, the mean over the placements", caption,
-               r"$D^\star / D - 1$ (%)", percent=True, fit=False, yerr={dx: se for dx, _, se, _, _ in rows},
+        figure(name, sets[0], f"the lift, {how}", "the same mesh in equilibrium", "runs, one fit per mesh", caption,
+               r"$D^\star / D - 1$ (%)", percent=True, other=sets[1], other_label="runs, MJWarp (float32)",
                engine="MuJoCo, flex discrete")
 
 
 if __name__ == "__main__":
-    targets = {"strip": strip_figure, "edge": lambda: strip_figure("bend"), "hang": hang_figures, "lift": lift_figures,
-               "drape": drape_figures}
-    for w in sys.argv[1:] or ["strip", "edge", "hang", "lift", "drape"]:
+    targets = {"strip": strip_figure, "edge": lambda: strip_figure("bend"), "hang": hang_figures, "lift": lift_figures}
+    for w in sys.argv[1:] or ["strip", "edge", "hang", "lift"]:
         targets[w]()
