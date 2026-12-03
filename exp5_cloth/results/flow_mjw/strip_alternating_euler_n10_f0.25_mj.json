@@ -1,0 +1,23 @@
+{
+ "kind": "alternating",
+ "arm": "euler",
+ "integrator": "Euler",
+ "n": 10,
+ "dx": 0.01,
+ "h": 2.202821039530852e-05,
+ "omega0": 2.0299723617433965,
+ "zeta0": 0.0,
+ "D_ratio": 1.5505393423082285,
+ "zeta_star": 5.713481685518784e-09,
+ "misfit": 1.0605694101280614e-10,
+ "nfev": 9,
+ "theory_D_ratio": 1.5505386091985405,
+ "theory_zeta": 0.0,
+ "nominal_omega": 0.8030796558438815,
+ "nominal_zeta": 1.4112607653292505e-07,
+ "nominal_wall": 19.047570943832397,
+ "wall": 286.59040117263794,
+ "engine": "mj",
+ "h_limit": 8.811284158123408e-05,
+ "h_fraction": 0.25
+}

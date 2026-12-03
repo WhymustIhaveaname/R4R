@@ -1,0 +1,25 @@
+{
+ "plate_modes_over_bending": [
+  1.0,
+  5.9780424886924735,
+  6.266893025911081,
+  17.547481936470543
+ ],
+ "rows": [
+  {
+   "n": 5,
+   "D_ratio": 1.1357798056391077,
+   "lattice_torsion_over_bending": 0.6640641228027118
+  },
+  {
+   "n": 10,
+   "D_ratio": 0.7833768244547137,
+   "lattice_torsion_over_bending": 0.8073168862556895
+  },
+  {
+   "n": 20,
+   "D_ratio": 0.6333819901280878,
+   "lattice_torsion_over_bending": 0.8929398384832726
+  }
+ ]
+}

@@ -8,11 +8,11 @@ mean at its counterterm.  The two runs' errors only, no theory.
 
 fig_drape_gs:          Genesis's FEM cloth (engines/genesis_static.py drape; runs/run_genesis.py compare): kappa* / (D/2)
                        from the strip's linear model on each mesh (genesis_renormalized), nominal kappa = D/2.
-fig_drape_mj_discrete, fig_drape_mj_edge:  MuJoCo 4.0.0 (float64), flex discrete, the elastic membrane or edge
-                       equalities, masses lumped by area (runs/mj_drape.py compare): D* = D S(dx), S the strip's for
-                       those masses, nominal D.
+fig_drape_mj_discrete, fig_drape_mj_edge, fig_drape_mj_euler:  MuJoCo 4.0.0 (float64), flex discrete with the elastic
+                       membrane or edge equalities, or the membrane under Euler, masses lumped by area
+                       (runs/mj_drape.py compare): D* = D S(dx), S the strip's for those masses, nominal D.
 
-  python plots/plot_drape.py [gs membrane edge]      # results/fig_drape_{gs,mj_discrete,mj_edge}.{png,pdf}
+  python plots/plot_drape.py [gs membrane edge euler]    # results/fig_drape_{gs,mj_discrete,mj_edge,mj_euler}.{png,pdf}
 """
 
 import json
@@ -67,8 +67,10 @@ def runs(engine):
 def figure(engine):
     title = {"gs": "Genesis FEM cloth, IPC coupler: the drape",
              "membrane": "MuJoCo, flex discrete: the drape, elastic membrane",
-             "edge": "MuJoCo, flex discrete: the drape, edge equalities for the stretch"}[engine]
-    name = {"gs": "fig_drape_gs", "membrane": "fig_drape_mj_discrete", "edge": "fig_drape_mj_edge"}[engine]
+             "edge": "MuJoCo, flex discrete: the drape, edge equalities for the stretch",
+             "euler": "MuJoCo, flex Euler: the drape"}[engine]
+    name = {"gs": "fig_drape_gs", "membrane": "fig_drape_mj_discrete", "edge": "fig_drape_mj_edge",
+            "euler": "fig_drape_mj_euler"}[engine]
     star, nom = (r"$\kappa^\star$", r"$\kappa = D/2$") if engine == "gs" else (r"$D^\star$", r"$D$")
     data = runs(engine)
     n_ref = max(data)
@@ -112,5 +114,5 @@ def figure(engine):
 
 
 if __name__ == "__main__":
-    for engine in sys.argv[1:] or ["gs", "membrane", "edge"]:
+    for engine in sys.argv[1:] or ["gs", "membrane", "edge", "euler"]:
         figure(engine)

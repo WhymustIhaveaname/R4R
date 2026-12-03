@@ -1,7 +1,8 @@
 """The drape in MuJoCo 4.0.0 (float64), flex with `discrete`: the 30 x 30 cm rag on a 21 cm disc, at rest.  The
 stretch in two ways: the elastic membrane ("membrane", elastic2d="both") or edge equalities ("edge",
 elastic2d="bend"; their solref time constant goes with dx, the pilot's counterterm, but not under 2 h, which
-`discrete` allows).  MJWarp cannot run it: its flex makes false contacts on a cylinder (`mjwarp` below).
+`discrete` allows).  "euler": the elastic membrane under the integrator Euler, at EULER_FRACTION of its stability
+limit 2 / w_max.  MJWarp cannot run it: its flex makes false contacts on a cylinder (`mjwarp` below).
 
 The disc has no friction and the rag's centre vertex is held on it.  The rag starts flat on the disc, every vertex
 at a random height of 0 to 0.1 mm (the seed: one placement), and falls under a joint damping on every vertex, RATE
@@ -44,6 +45,10 @@ T_MIN, T_MAX = 6.0, 60.0    # s: read no sooner, give up no later
 REST = 3e-5                 # at rest when the coefficient stays within REST over 3 s
 MESHES = (20, 24, 30, 40, 50)   # cells a side; 50, the finest, the reference
 COMPARE = 16                # placements of compare: each mesh at D (k = 1) and at the strip's D* (renormalized)
+EULER_FRACTION = 0.5        # Euler's step: this fraction of its stability limit 2 / w_max
+T_MAX_EULER = 20.0          # s: Euler reads no later than `discrete`'s slowest run did (19.5 s).  Three of its first 32
+                            # runs were not within REST at 60 s (the coefficient still moving 1e-4 to 2e-4 in 3 s)
+STRETCHES = ("membrane", "edge", "euler")
 
 
 def build(stretch, n, k, seed=None, masses="lumped"):
@@ -64,11 +69,15 @@ def build(stretch, n, k, seed=None, masses="lumped"):
     t, E = C.thickness_and_E(k * C.D0)
     contact = f'<contact contype="1" conaffinity="1" condim="1" solref="{TAU_CONTACT} 1" selfcollide="none"/>'
     disc = f'<geom type="cylinder" size="{DISC_R} {DISC_TOP / 2}" pos="0 0 {DISC_TOP / 2}" solref="{TAU_CONTACT} 1"/>'
-    kw = dict(elastic2d="both") if stretch == "membrane" else dict(
-        elastic2d="bend", edge_equality=True, edge_solref=(max(2 * H, TAU_EDGE * dx * 1e3), 1.0))
-    m = mjcloth.build(pts, tris, rho_a=C.RAG_RHO_A, E=E, nu=C.NU, t=t, h=H, integrator="discrete",
+    assert stretch in STRETCHES
+    kw = dict(elastic2d="both", integrator="Euler" if stretch == "euler" else "discrete") if stretch != "edge" else dict(
+        elastic2d="bend", edge_equality=True, edge_solref=(max(2 * H, TAU_EDGE * dx * 1e3), 1.0), integrator="discrete")
+    m = mjcloth.build(pts, tris, rho_a=C.RAG_RHO_A, E=E, nu=C.NU, t=t, h=H,
                       gravity=(0, 0, -C.G), contact=True, contact_xml=contact, radius=C.RAG_RADIUS,
                       extra_world=disc, pins=[centre], **kw)
+    if stretch == "euler":
+        from theory import linear
+        m.opt.timestep = EULER_FRACTION * 2 / linear.w_max(m, mujoco.MjData(m))
     _, dof = mjcloth.vertex_dofs(m, len(pts))
     free = dof[:, 0] >= 0
     body = m.flex_vertbodyid[m.flex_vertadr[0]:m.flex_vertadr[0] + m.flex_vertnum[0]]
@@ -112,10 +121,11 @@ def run(stretch, n, k, seed=None, masses="lumped", trace=False):
     a_disc = np.pi * DISC_R ** 2
     t0 = time.time()
     t, history = 0.0, []
-    while t < T_MAX:
-        for _ in range(500):
+    per_read = int(round(0.5 / m.opt.timestep))                       # a reading every 0.5 s
+    while t < (T_MAX_EULER if stretch == "euler" else T_MAX):
+        for _ in range(per_read):
             mujoco.mj_step(m, d)
-        t += 500 * H
+        t += per_read * m.opt.timestep
         x = pts.copy()
         x[free] += d.qpos[q[free]]
         history.append((projected_area(x, tris) - a_disc) / (C.RAG_SIDE ** 2 - a_disc))
@@ -127,7 +137,7 @@ def run(stretch, n, k, seed=None, masses="lumped", trace=False):
     e = np.unique(np.sort(np.concatenate([tris[:, [0, 1]], tris[:, [1, 2]], tris[:, [2, 0]]]), axis=1), axis=0)
     strain = np.linalg.norm(x[e[:, 0]] - x[e[:, 1]], axis=1) / np.linalg.norm(pts[e[:, 0]] - pts[e[:, 1]], axis=1) - 1
     z = x[rim, 2]
-    return dict(stretch=stretch, n=n, k=k, seed=seed, masses=masses, dx=C.RAG_SIDE / n, engine="mj",
+    return dict(stretch=stretch, n=n, k=k, seed=seed, masses=masses, dx=C.RAG_SIDE / n, engine="mj", h=m.opt.timestep,
                 drape=history[-1], folds=folds(z), drift=float(max(last) - min(last)), t=t,
                 edge_strain=float(strain.max()), rim_drop=float(DISC_TOP - z.min()), min_z=float(x[:, 2].min()),
                 wall=time.time() - t0)
@@ -178,7 +188,7 @@ def renormalized(n):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("what", choices=["run", "compare", "mjwarp"])
-    ap.add_argument("--stretch", default="membrane", choices=["membrane", "edge"])
+    ap.add_argument("--stretch", default="membrane", choices=STRETCHES)
     ap.add_argument("--n", type=int, default=30)
     ap.add_argument("--k", type=float, default=1.5)
     ap.add_argument("--seed", type=int, default=1)

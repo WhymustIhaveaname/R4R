@@ -1,0 +1,29 @@
+{
+ "gpu": "NVIDIA L40S",
+ "rows": [
+  {
+   "cells": 20,
+   "nv": 660,
+   "wall_default_s": 0.1200293319998309,
+   "wall_eulerdamp_off_s": 0.11666230199989513,
+   "ratio": 1.0288613368861759,
+   "qpos_difference": 1.801699909265153e-07
+  },
+  {
+   "cells": 40,
+   "nv": 2520,
+   "wall_default_s": 0.23889598799996747,
+   "wall_eulerdamp_off_s": 0.23532781599988084,
+   "ratio": 1.0151625594489366,
+   "qpos_difference": 2.5274903237004764e-07
+  },
+  {
+   "cells": 80,
+   "nv": 9840,
+   "wall_default_s": 0.7490699589998258,
+   "wall_eulerdamp_off_s": 0.7443976639997345,
+   "ratio": 1.0062766115828286,
+   "qpos_difference": 1.916469045681879e-07
+  }
+ ]
+}

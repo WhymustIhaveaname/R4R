@@ -1,0 +1,59 @@
+{
+ "mjMAXCONPAIR": 50,
+ "rows": [
+  {
+   "n": 10,
+   "dx_m": 0.03,
+   "kind": "flex",
+   "contacts": 40,
+   "vertices_over_disc": 21,
+   "lowest_over_disc_m": -9.984331874601793e-07,
+   "speed_m_s": 0.019939315009772023
+  },
+  {
+   "n": 10,
+   "dx_m": 0.03,
+   "kind": "lattice",
+   "contacts": 21,
+   "vertices_over_disc": 21,
+   "lowest_over_disc_m": 0.0,
+   "speed_m_s": 0.11524197517609334
+  },
+  {
+   "n": 20,
+   "dx_m": 0.015,
+   "kind": "flex",
+   "contacts": 256,
+   "vertices_over_disc": 109,
+   "lowest_over_disc_m": -3.143009379752426e-05,
+   "speed_m_s": 0.008985181411894454
+  },
+  {
+   "n": 20,
+   "dx_m": 0.015,
+   "kind": "lattice",
+   "contacts": 50,
+   "vertices_over_disc": 109,
+   "lowest_over_disc_m": -0.001273540341289403,
+   "speed_m_s": 0.08129490029378086
+  },
+  {
+   "n": 30,
+   "dx_m": 0.01,
+   "kind": "flex",
+   "contacts": 376,
+   "vertices_over_disc": 293,
+   "lowest_over_disc_m": -3.963830300074411e-05,
+   "speed_m_s": 0.0062510939990674036
+  },
+  {
+   "n": 30,
+   "dx_m": 0.01,
+   "kind": "lattice",
+   "contacts": 50,
+   "vertices_over_disc": 293,
+   "lowest_over_disc_m": -0.0051389664596510065,
+   "speed_m_s": 0.16592229618638915
+  }
+ ]
+}

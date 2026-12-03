@@ -26,8 +26,11 @@ truth, GT), and the error is each simulator's against it.
   python runs/swing.py --count               # the number of tasks
   python runs/swing.py --task K [K ...]      # tasks by index, in turn, into results/swing
   python runs/swing.py --point METHOD N K    # one task; METHOD mj_membrane or mj_edge: MuJoCo (float64) on the CPU
-  python runs/swing.py --precision N K       # MJWarp (float32) against MuJoCo (float64), the elastic membrane
+  python runs/swing.py --precision N K [STEM]   # MJWarp (float32) against MuJoCo (float64): the elastic membrane, or
+                                             # STEM = euler_lumped, trilinear_lumped, ...
   python runs/swing.py --solvers METHOD N K  # an MJWarp method by its two solvers, CG and Newton
+  python runs/swing.py --point METHOD N 0 --step 20 --out results/gpu_compare/l40s   # one point at a step of its own,
+                                             # as the runs that compared the L40S with the RTX PRO 6000 (NOTES)
 """
 
 import argparse
@@ -169,7 +172,8 @@ def gt_check():
 # MuJoCo (strip_S, with the run's own vertex masses), kappa* = (D / 2) / S_D for Genesis; no damping
 # parameter (beta = 0; Genesis has none); the edge equalities' solref time constant by MuJoCo's static
 # law (edge_tau).  The MuJoCo methods have the mass counterterm ("_lumped"): every vertex a third of its
-# triangles' masses, as libuipc lumps (without it, a method's name without "_lumped", flexcomp's equal masses).  Each first settles under its
+# triangles' masses, as libuipc lumps (without it, a method's name without "_lumped", flexcomp's equal masses).
+# Euler runs at fractions of its own stability limit, the lattice (dof="trilinear") with its own D*.  Each first settles under its
 # weight, then starts from there at the GT's start velocity at its own vertices, and is read at POINTS by
 # P1 interpolation on its own triangles, from its settled state.  The time is the wall time of the loop
 # of steps and reads (drive), after WARMUP steps; a run slower than CUT_SPEED of real time is cut, in the
@@ -177,10 +181,12 @@ def gt_check():
 # recorded as failed.  Every row has the GPU's name, the other processes computing on it (gpu_others)
 # and the machine's load.
 
-METHODS = ("mjw_membrane_lumped", "mjw_edge_lumped", "gs_ipc")      # the README's three methods
-SOLVER = {"membrane": "CG", "edge": "Newton"}     # MJWarp's: each stretch by the faster of the two (solver_check)
+METHODS = ("mjw_membrane_lumped", "mjw_euler_lumped", "mjw_edge_lumped", "mjw_trilinear_lumped", "gs_ipc")   # the README's five
+SOLVER = {"membrane": "CG", "euler": "CG", "edge": "Newton", "trilinear": "CG"}   # MJWarp's: each by the faster of
+# the two (solver_check); Euler and the lattice have no constraint, and Newton fails on fine meshes
 CELLS = (5, 8, 10, 16, 20, 32, 40, 64, 80)        # along L: dx = 80 to 5 mm
-HS = (4e-3, 2e-3, 1e-3, 5e-4, 2.5e-4)             # s
+HS = (20e-3, 10e-3, 5e-3, 2e-3, 1e-3, 5e-4, 2.5e-4)   # s: from a robot's usual steps (50 to 200 Hz) down
+EULER_FRACTIONS = (0.9, 0.5, 0.25)                # Euler's steps: these fractions of its stability limit 2 / w_max
 STRETCH = C.RHO_A * C.G * L / (2 * C.Y0)          # the continuum sheet's stretch under its weight, 2.9e-4
 CUT_SIM, CUT_WALL, CUT_SPEED, WARMUP = 0.1, 10.0, 0.01, 10
 PROBE = 5                                        # steps timed before MuJoCo's settle: cut there if below CUT_SPEED / 2
@@ -189,8 +195,15 @@ STILL, REST_MAX = 1e-6, 40.0                      # m/s: at rest when no vertex 
 
 
 def tasks():
-    """(method, n, k): n cells along L, k indexing HS."""
-    return [(method, n, k) for method in METHODS for n in CELLS for k in range(len(HS))]
+    """(method, n, k): n cells along L, k indexing HS (Euler: EULER_FRACTIONS)."""
+    return [(method, n, k) for method in METHODS for n in CELLS
+            for k in range(len(EULER_FRACTIONS if "_euler" in method else HS))]
+
+
+def name(task):
+    """A task's file: the method, the cells and the step (Euler: the fraction of its limit)."""
+    method, n, k = task
+    return f"{method}_{n}cells_" + (f"f{EULER_FRACTIONS[k]:g}" if "_euler" in method else f"h{HS[k] * 1e3:g}ms") + ".json"
 
 
 def sheet(n):
@@ -227,7 +240,9 @@ def cloth(pts, tris, held, lumped, **kw):
     from theory import genesis_ipc_linear as GL
     from engines import mjcloth
     m = mjcloth.build(pts, tris, rho_a=C.RHO_A, nu=C.NU, pins=np.flatnonzero(held), **kw)
-    if lumped:
+    if lumped and kw.get("lattice"):                 # by the lattice's own cells, half on each layer
+        mjcloth.lump_lattice(m, pts, *kw["lattice"], C.RHO_A)
+    elif lumped:
         body = m.flex_vertbodyid[m.flex_vertadr[0]:m.flex_vertadr[0] + m.flex_vertnum[0]]
         m.body_mass[body[~held]] = GL.vertex_masses(pts, tris, C.RHO_A)[~held]
         mujoco.mj_setConst(m, mujoco.MjData(m))
@@ -240,6 +255,13 @@ def strip_S(n, lumped):
     masses equal or lumped (strip_theory.S)."""
     from theory import strip_theory
     return strip_theory.S("alternating", n, 1, lumped)[0]
+
+
+@functools.lru_cache(None)
+def lattice_S(n, lumped, gap=None):
+    """The same for the lattice (dof="trilinear"): D* / D of each of its two layers, `gap` apart (strip_theory.D_lattice)."""
+    from theory import strip_theory
+    return strip_theory.D_lattice(n, lumped, gap)
 
 
 def edge_tau(n, lumped):
@@ -307,40 +329,71 @@ def drive(step, disp, h, sync, W):
 
 
 def mujoco_run(method, n, k, gt, solver=None):
-    """(row, t, u) of one MuJoCo point, flex with `discrete`: "mjw", stepped by MJWarp (float32, one step captured
-    as a CUDA graph), or "mj", by MuJoCo (float64, the check of MJWarp's precision); "membrane", the elastic
-    membrane (elastic2d "both"), or "edge", edge equalities for the stretch (elastic2d "bend"); "_lumped", the
-    vertex masses lumped by area (cloth).  The sheet is centred on the world's origin: MJWarp's round-off
-    grows with the distance from it.  solver: "CG" or "Newton", SOLVER's for the stretch if None."""
+    """(row, t, u) of one MuJoCo point: "mjw", stepped by MJWarp (float32, one step captured as a CUDA graph), or
+    "mj", by MuJoCo (float64, the check of MJWarp's precision).  The four methods:
+      "membrane"   flex with `discrete`, the elastic membrane (elastic2d "both");
+      "euler"      the same flex, integrator Euler (symplectic, no solve): h = EULER_FRACTIONS[k] of its stability
+                   limit 2 / w_max, w_max the model's own highest frequency (linear.w_max);
+      "edge"       `discrete`, edge equalities for the stretch (elastic2d "bend");
+      "trilinear"  `discrete`, dof="trilinear": a lattice of n cells along L, two layers of nodes (mjcloth), each
+                   layer given Y / 2 and the lattice strip's D* (lattice_S); where there is none (MJWarp's gap
+                   between the layers), half the cloth's D, and the row says "not_renormalized".
+    "_lumped": the masses lumped by area (cloth).  The sheet is centred on the world's origin: MJWarp's round-off
+    grows with the distance from it.  solver: "CG" or "Newton", SOLVER's for the method if None."""
     import time
     import mujoco
     import torch
     from engines import mjcloth
     from engines.mjwarp import Engine
+    from theory import linear
     engine, stretch, lumped = (method.split("_") + [""])[:3]
-    h = HS[k]
     pts, tris, held, Wp = sheet(n)
-    S = strip_S(strip_cells(n), bool(lumped))
-    t_, E = C.thickness_and_E(C.D0 * S)
-    row = {"h_s": h, "D_ratio": S, "masses": "area-lumped" if lumped else "equal", "n_nodes": int((~held).sum()),
+    lattice = (max(1, int(round(W * n / L))), n) if stretch == "trilinear" else None
+    gap = (mjcloth.GAP_FLOAT32 if engine == "mjw" else mjcloth.GAP) if lattice else None
+    row = {"masses": "area-lumped" if lumped else "equal", "n_nodes": int((~held).sum()),
            "precision": "float32 (MJWarp)" if engine == "mjw" else "float64 (MuJoCo)"}
+    if lattice:
+        try:
+            S = lattice_S(strip_cells(n), bool(lumped), gap)
+        except ValueError as err:        # at MJWarp's gap the faces alone are stiffer than the cloth: no D*
+            S, row["not_renormalized"] = 0.5, str(err)       # the two layers together the cloth's D
+    else:
+        S = strip_S(strip_cells(n), bool(lumped))
+    row["D_ratio"] = S
+    t_, E = C.thickness_and_E(C.D0 * S, C.Y0 / 2 if lattice else C.Y0)
     sync = lambda: None                                          # noqa: E731
     if engine == "mjw":
         import warp as wp
         sync, row["device"] = wp.synchronize, str(wp.get_device())
-    if stretch == "edge":
-        # the stiffest `discrete` allows is 2 h: below it, refsafe raises the time constant to that
-        row["tau_physical_s"] = edge_tau(n, bool(lumped))
-        row["tau_s"] = max(row["tau_physical_s"], 2 * h)
-        kw = dict(elastic2d="bend", edge_equality=True, edge_solref=(row["tau_s"], 1.0))
+    kw = dict(E=E, t=t_, gravity=(0, -C.G, 0))
+    centred = pts - np.array([W / 2, L / 2, 0])
+    if stretch == "euler":
+        row["solver"] = solver or SOLVER[stretch]                # no constraint, but MJWarp launches its solver
+        m = cloth(centred, tris, held, bool(lumped), h=1e-5, integrator="Euler", elastic2d="both",
+                  flags=mjcloth.EULER_FLAGS, extra_option=f'solver="{row["solver"]}"', **kw)
+        row["h_limit_s"] = 2 / linear.w_max(m, mujoco.MjData(m))
+        row["h_fraction"] = EULER_FRACTIONS[k]
+        h = m.opt.timestep = row["h_fraction"] * row["h_limit_s"]
     else:
-        kw = dict(elastic2d="both")
-    row["solver"] = solver or SOLVER[stretch]
-    m = cloth(pts - np.array([W / 2, L / 2, 0]), tris, held, bool(lumped), E=E, t=t_, h=h, integrator="discrete",
-              gravity=(0, -C.G, 0), extra_option=f'solver="{row["solver"]}"', **kw)
-    q, v = mjcloth.vertex_dofs(m, len(pts))
+        h = HS[k]
+        if stretch == "edge":
+            # the stiffest `discrete` allows is 2 h: below it, refsafe raises the time constant to that
+            row["tau_physical_s"] = edge_tau(n, bool(lumped))
+            row["tau_s"] = max(row["tau_physical_s"], 2 * h)
+            kw |= dict(elastic2d="bend", edge_equality=True, edge_solref=(row["tau_s"], 1.0))
+        else:
+            kw |= dict(elastic2d="both", lattice=lattice, gap=gap)
+            if lattice:
+                row["gap_m"] = gap
+        row["solver"] = solver or SOLVER[stretch]
+        m = cloth(centred, tris, held, bool(lumped), h=h, integrator="discrete",
+                  extra_option=f'solver="{row["solver"]}"' + (" " + mjcloth.LATTICE_OPTION if lattice else ""), **kw)
+    row["h_s"] = h
+    # each vertex's dofs, one set per layer of nodes: a lattice's vertex is the mean of its two nodes
+    q = mjcloth.lattice_dofs(m, *lattice) if lattice else mjcloth.vertex_dofs(m, len(pts))[0][:, None, :]
+    layers = q.shape[1]
 
-    def fresh(damping, qpos=None):
+    def fresh(damping, qpos=None, kind=engine):
         """An engine on the model with this joint damping.  `discrete` keeps a factor of its metric with the
         damping in it, which mj_setConst rebuilds; mj_setConst leaves the data at qpos0, so qpos goes in after."""
         m.dof_damping[:] = damping
@@ -348,38 +401,72 @@ def mujoco_run(method, n, k, gt, solver=None):
         mujoco.mj_setConst(m, d)
         if qpos is not None:
             d.qpos[:] = qpos
-        return Engine(engine, m, d)
-    # settle: under a joint damping, then with it off (a joint damping stiffens the equalities' rows) until still
-    chunk = max(50, int(round(0.2 / h)))
-    e = fresh(RATE * mjcloth.vertex_mass(m).max())
-    e.steps(1)                                                   # compiles
-    e.steps(1)                                                   # records the graph
-    sync()
-    t0 = time.perf_counter()
-    for _ in range(PROBE):
-        e.steps(1)
-    sync()
-    wall = time.perf_counter() - t0
-    if PROBE * h / wall < CUT_SPEED / 2:                         # too slow to settle, let alone to run: the first steps
-        # from the flat sheet cost up to twice the settled run's, so only a run twice too slow is cut here
-        return row | {"wall_s": wall, "sim_s": PROBE * h, "cut": True, "cut_at": "the probe before the settle"}, None, None
-    for _ in range(int(np.ceil(SETTLE / (chunk * h)))):
-        e.steps(chunk)
-    e = fresh(0.0, e.qpos())
-    qpos, rest = e.qpos(), 0.0
-    while True:
-        e.steps(chunk)
-        rest += chunk * h
-        before, qpos = qpos, e.qpos()
-        drift = float(np.abs(qpos - before).max()) / (chunk * h)
-        if drift < STILL or rest >= REST_MAX:
-            break
+        return Engine(kind, m, d)
+
+    def probe(e):
+        """The wall time of PROBE steps of e, compiled and recorded first."""
+        e.steps(1)                                               # compiles
+        e.steps(1)                                               # records the graph
+        sync()
+        t0 = time.perf_counter()
+        for _ in range(PROBE):
+            e.steps(1)
+        sync()
+        return time.perf_counter() - t0
+    # settle: under a joint damping, then with it off (a joint damping stiffens the equalities' rows) until still.
+    # Euler and the lattice have next to no damping of their own, so they stay under the joint damping until still,
+    # and settle in MuJoCo (float64, the same model): in MJWarp the undamped lattice never came under STILL (it
+    # drifts at 1e-4 m/s), and Euler's damped settle on 40 cells ran past eight minutes.  The lattice settles at a
+    # step of its own, 5 ms or half its bending's explicit limit: its rest does not depend on the step.
+    # The lattice's rest is the same for every step, so it settles once a mesh (_SETTLED), and its run is probed
+    # first, in its own engine at its own step: one too slow is cut before the settle.
+    own = stretch in ("euler", "trilinear")
+    h_run = h
+    if lattice:
+        wall = probe(fresh(0.0))
+        if PROBE * h / wall < CUT_SPEED / 2:
+            return row | {"wall_s": wall, "sim_s": PROBE * h, "cut": True, "cut_at": "the probe before the settle"}, None, None
+        bend = cloth(centred, tris, held, bool(lumped), h=h, integrator="discrete", **(kw | dict(elastic2d="bend")))
+        row["h_limit_s"] = 2 / linear.w_max(bend, mujoco.MjData(bend))
+        h = m.opt.timestep = min(5e-3, 0.5 * row["h_limit_s"])
+    key = (n, bool(lumped), gap, S, h) if lattice else None
+    if key in _SETTLED:
+        qpos, rest, drift = _SETTLED[key]
+    else:
+        chunk = max(50, int(round(0.2 / h)))
+        e = fresh(RATE * m.body_mass.max(), kind="mj" if own else engine)
+        if not own:
+            wall = probe(e)
+            if PROBE * h / wall < CUT_SPEED / 2:                 # too slow to settle, let alone to run: the first steps
+                # from the flat sheet cost up to twice the settled run's, so only a run twice too slow is cut here
+                return row | {"wall_s": wall, "sim_s": PROBE * h, "cut": True, "cut_at": "the probe before the settle"}, None, None
+        for _ in range(int(np.ceil(SETTLE / (chunk * h)))):
+            e.steps(chunk)
+        if not own:
+            e = fresh(0.0, e.qpos())
+        qpos, rest = e.qpos(), 0.0
+        while True:
+            e.steps(chunk)
+            rest += chunk * h
+            before, qpos = qpos, e.qpos()
+            drift = float(np.abs(qpos - before).max()) / (chunk * h)
+            if drift < STILL or rest >= REST_MAX:
+                break
+        if lattice:
+            _SETTLED[key] = (qpos, rest, drift)
+    if own:
+        h = m.opt.timestep = h_run
+        e = fresh(0.0, qpos)
+        wall = probe(e)
+        if PROBE * h / wall < CUT_SPEED / 2:
+            return row | {"wall_s": wall, "sim_s": PROBE * h, "cut": True, "cut_at": "the probe after the settle"}, None, None
     bottom = pts[:, 1] <= 1e-12
-    row |= {"stretch": float(-qpos[q[bottom, 1]].mean() / L), "rest_s": rest, "drift_m_s": drift}
+    row |= {"stretch": float(-qpos[q[bottom][:, :, 1]].mean() / L), "rest_s": rest, "drift_m_s": drift}
     qvel = np.zeros(m.nv)
-    qvel[v[~held, 2]] = gt.start(pts[~held, :2])
     Wq = np.zeros((Wp.shape[0], m.nq))                           # the points' interpolation, on qpos
-    Wq[:, q[~held, 2]] = Wp.toarray()[:, ~held]
+    for layer in range(layers):
+        qvel[q[~held, layer, 2]] = gt.start(pts[~held, :2])
+        Wq[:, q[~held, layer, 2]] = Wp.toarray()[:, ~held] / layers
 
     def start():
         if engine == "mjw":
@@ -436,6 +523,9 @@ def ipc_run(n, k, gt):
     return row | {"wall_s": wall, "sim_s": sim_s, "cut": cut}, t, u
 
 
+_SETTLED = {}           # (cells, lumped, gap, D*/D, the settle's step) -> a lattice's settled (qpos, rest s, drift)
+
+
 def gpu_others():
     """The number of other processes computing on the GPU (nvidia-smi): a timed run wants none."""
     import os
@@ -451,7 +541,7 @@ def run_point(task, gt=None, save=True, solver=None):
     import socket
     import time
     method, n, k = task
-    out = OUT / f"{method}_{n}cells_{k}.json"
+    out = OUT / name(task)
     if save and out.exists():
         return json.loads(out.read_text()), None
     gt = gt or GroundTruth()
@@ -476,16 +566,17 @@ def run_point(task, gt=None, save=True, solver=None):
     return row, u
 
 
-def precision_check(n, k):
-    """MJWarp (float32) against MuJoCo (float64) on one model, the elastic membrane: each one's error against
-    the GT and the two motions against each other."""
+def precision_check(n, k, stem="membrane"):
+    """MJWarp (float32) against MuJoCo (float64) on one model (stem: "membrane", "euler_lumped", ...): each one's
+    error against the GT and the two motions against each other."""
     gt = GroundTruth()
-    (mj, u_mj), (mjw, u_mjw) = (run_point((f"{e}_membrane", n, k), gt, save=False) for e in ("mj", "mjw"))
-    rec = {"cells": n, "k": k, "h_s": HS[k], "error_mj": mj["error"], "error_mjw": mjw["error"],
+    (mj, u_mj), (mjw, u_mjw) = (run_point((f"{e}_{stem}", n, k), gt, save=False) for e in ("mj", "mjw"))
+    rec = {"method": stem, "cells": n, "k": k, "h_s": mjw["h_s"], "error_mj": mj["error"], "error_mjw": mjw["error"],
            "mjw_against_mj": error(u_mjw, u_mj), "stretch_mj": mj["stretch"], "stretch_mjw": mjw["stretch"],
            "device_mjw": mjw["device"]}
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / f"check_precision_{n}cells_{k}.json").write_text(json.dumps(rec, indent=1))
+    name = f"check_precision_{n}cells_{k}.json" if stem == "membrane" else f"check_precision_{stem}_{n}cells_{k}.json"
+    (OUT / name).write_text(json.dumps(rec, indent=1))
     print(rec)
 
 
@@ -512,9 +603,17 @@ def main():
     ap.add_argument("--count", action="store_true")
     ap.add_argument("--task", type=int, nargs="+", help="task indices, run in turn")
     ap.add_argument("--point", nargs=3, help="METHOD N K")
-    ap.add_argument("--precision", nargs=2, type=int, help="N K: MJWarp against MuJoCo")
+    ap.add_argument("--precision", nargs="+", help="N K [STEM]: MJWarp against MuJoCo (STEM: membrane, euler_lumped, ...)")
     ap.add_argument("--solvers", nargs=3, help="METHOD N K: an MJWarp method by CG and by Newton")
+    ap.add_argument("--step", type=float, help="with --point METHOD N 0: this step (ms) in place of the grid's")
+    ap.add_argument("--out", help="with --point: the folder of the result, in place of results/swing")
     args = ap.parse_args()
+    if args.step:
+        global HS
+        HS = (args.step * 1e-3,)
+    if args.out:
+        global OUT
+        OUT = Path(args.out)
     if args.gt:
         gt_check()
         return
@@ -522,7 +621,7 @@ def main():
         print(len(tasks()))
         return
     if args.precision:
-        precision_check(*args.precision)
+        precision_check(int(args.precision[0]), int(args.precision[1]), *args.precision[2:])
         return
     if args.solvers:
         solver_check(args.solvers[0], int(args.solvers[1]), int(args.solvers[2]))
@@ -535,7 +634,7 @@ def main():
         except Exception as err:                 # recorded, as a run that the engine does not do
             method, n, k = task
             OUT.mkdir(parents=True, exist_ok=True)
-            (OUT / f"{method}_{n}cells_{k}.json").write_text(json.dumps(
+            (OUT / name(task)).write_text(json.dumps(
                 {"method": method, "cells": n, "k": k, "failed": f"{type(err).__name__}: {str(err)[:500]}"}, indent=1))
             print(task, "failed:", type(err).__name__, str(err)[:200], flush=True)
 

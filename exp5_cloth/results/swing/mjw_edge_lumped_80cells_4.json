@@ -1,8 +1,0 @@
-{
- "method": "mjw_edge_lumped",
- "cells": 80,
- "k": 4,
- "failed": "RuntimeError: Error launching kernel: _update_gradient_cholesky_blocked_sparse_tiles__locals__kernel on device cuda:0: the forward kernel requests 277008 bytes of dynamic shared memory, but only 101248 bytes are available at block_dim=32 (device limit 101376 bytes, minus 128 bytes of static shared memory this kernel reserves). Warp reserves shared memory for every tile expression in the kernel, including tiles that are no longer live. Reduce the number of tile expressions, shrink the tiles, or lower block_dim",
- "masses": "area-lumped",
- "solver": "Newton"
-}

@@ -5,15 +5,19 @@ width (rag.lifted_area), z_rest and the jaws' height Z off the settled run.  Ref
 elastica for the true D at that Z (rag.elastica).
 
 Methods: "membrane", the elastic membrane (elastic2d "both", README row 1); "edge", edge equalities for the stretch
-(elastic2d "bend", README row 3), their solref time constant 20 ms * dx / 8 cm (the pilot's counterterm).  The
-alternating mesh, n x n; the bending rigidity given is k D; the table a plane with MuJoCo's default soft contact,
-one per vertex, condim 1.
+(elastic2d "bend", README row 3), their solref time constant 20 ms * dx / 8 cm (the pilot's counterterm); "euler",
+the elastic membrane under the integrator Euler (README row 2) at EULER_FRACTION of its stability limit 2 / w_max:
+the same model at rest as "membrane", reached by another integrator.  The alternating mesh, n x n; the bending
+rigidity given is k D; the table a plane with MuJoCo's default soft contact, one per vertex, condim 1.  (README row
+4, dof="trilinear", cannot lie on the table: a plane and an interpolated flex get 50 contacts at most,
+runs/lattice_checks.py contact.)
 
 The run: the rag starts hanging as the column chain (chain_start), its held strip pinned, the table Z_LIFT = 10 cm
 below, and settles under a joint damping, strong then weak (under `discrete` a joint damping c enters every soft
 row's A_hat as 1 / (m + h c), so the area is read under the weak one).
 
-The theory, the same lift in equilibrium on the same mesh with MuJoCo's own energies: theory/mujoco_statics.py.
+The theory, the same lift in equilibrium on the same mesh with MuJoCo's own energies: theory/mujoco_statics.py
+("euler": the membrane's, results/lift_mjw/theory_membrane_n*.json).
 
   python runs/mjw_lift.py run --method membrane --n 30 --ks 2.2352,2.3528,2.4704 [--engine mj]
                                                     # results/lift_mjw/{method}_n30_k{k}[_mj].json
@@ -47,7 +51,8 @@ H = 2e-3
 PHASES = ((14.0, 2.0), (1.0, 4.0))     # (joint damping over the vertex mass in 1/s, seconds): the hanging rag swings,
                                        # and under the weak damping its swing dies in seconds
 ITERATIONS = 100                       # of the constraint solver, when --solver is given (MuJoCo's default)
-METHODS = ("membrane", "edge")
+METHODS = ("membrane", "edge", "euler")
+EULER_FRACTION = 0.5                   # Euler's step: this fraction of its stability limit 2 / w_max
 
 
 def model(n, k, method, h=H, solver=None):
@@ -67,6 +72,8 @@ def model(n, k, method, h=H, solver=None):
               extra_option="" if solver is None else f'solver="{solver}" iterations="{ITERATIONS}"')
     if method == "membrane":
         m = mjcloth.build(pts, tris, elastic2d="both", **kw)
+    elif method == "euler":
+        m = mjcloth.build(pts, tris, elastic2d="both", **(kw | dict(integrator="Euler")))
     else:
         m = mjcloth.build(pts, tris, elastic2d="bend", edge_equality=True,
                           edge_solref=(edge_tau(C.RAG_SIDE / n), 1.0), **kw)
@@ -102,6 +109,9 @@ def chain_start(n, k, method):
 def run(n, k, method, engine="mjw", h=H, phases=PHASES, chunk=50, start=None, solver=None):
     """start: the vertices' displacements to start from (chain_start's)."""
     m, pts, tris, held = model(n, k, method, h, solver)
+    if method == "euler":
+        from theory import linear
+        h = m.opt.timestep = EULER_FRACTION * 2 / linear.w_max(m, mujoco.MjData(m))
     q, _ = mjcloth.vertex_dofs(m, len(pts))
     m_v = float(mjcloth.vertex_mass(m).max())            # a pinned vertex has none
     n_rows = (2 * len(pts), 2 * len(pts) + (m.nflexedge if method == "edge" else 0) + 64)
@@ -157,6 +167,7 @@ if __name__ == "__main__":
     if a.what == "check":
         check()
     elif a.what == "theory":
+        assert a.method != "euler", "the theory of euler is the membrane's"
         t0 = time.time()
         ks = sorted(map(float, a.ks.split(",")))
         k, areas = k_scan(a.n, a.method, ks, a.Z)

@@ -1,0 +1,70 @@
+{
+ "mjMAXCONPAIR": 50,
+ "sink_m": 0.0003671818424601663,
+ "rows": [
+  {
+   "n": 4,
+   "vertices": 25,
+   "kind": "flex",
+   "contacts": 25,
+   "lowest_vertex_m": -0.00035981397304239645,
+   "speed_m_s": 1.3863059760486383e-11
+  },
+  {
+   "n": 4,
+   "vertices": 25,
+   "kind": "lattice",
+   "contacts": 25,
+   "lowest_vertex_m": -0.0005554516898979401,
+   "speed_m_s": 2.8146708738070284e-10
+  },
+  {
+   "n": 6,
+   "vertices": 49,
+   "kind": "flex",
+   "contacts": 49,
+   "lowest_vertex_m": -0.00035981397304241694,
+   "speed_m_s": 6.10237458017501e-12
+  },
+  {
+   "n": 6,
+   "vertices": 49,
+   "kind": "lattice",
+   "contacts": 49,
+   "lowest_vertex_m": -0.0005554520072768107,
+   "speed_m_s": 9.55867711150195e-10
+  },
+  {
+   "n": 10,
+   "vertices": 121,
+   "kind": "flex",
+   "contacts": 121,
+   "lowest_vertex_m": -0.00035981397304241705,
+   "speed_m_s": 1.2733721339435872e-11
+  },
+  {
+   "n": 10,
+   "vertices": 121,
+   "kind": "lattice",
+   "contacts": 50,
+   "lowest_vertex_m": -0.010339995130236295,
+   "speed_m_s": 0.32720046964295885
+  },
+  {
+   "n": 20,
+   "vertices": 441,
+   "kind": "flex",
+   "contacts": 441,
+   "lowest_vertex_m": -0.00035981397304241705,
+   "speed_m_s": 7.314358056089522e-14
+  },
+  {
+   "n": 20,
+   "vertices": 441,
+   "kind": "lattice",
+   "contacts": 50,
+   "lowest_vertex_m": -0.03145947502916301,
+   "speed_m_s": 0.40679067825859466
+  }
+ ]
+}
