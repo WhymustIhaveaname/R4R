@@ -3418,5 +3418,1565 @@
    "fitted": 0.0009397494912296333
   },
   "seconds": 438.6595730781555
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.01,
+  "h": 0.001,
+  "E_ratio": 1.0988043384261021,
+  "zeta": 0.02349393067027417,
+  "misfit": 3.669443747893914e-07,
+  "nfev": 6,
+  "S_theory": 1.0966127943481416,
+  "time_theory": [
+   1.0083959789625978,
+   0.05496929271131414
+  ],
+  "seconds": 36.55343699455261,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.01,
+  "h": 0.0015,
+  "E_ratio": 1.1033177323186096,
+  "zeta": 0.01157859197310325,
+  "misfit": 8.605508371851179e-07,
+  "nfev": 9,
+  "S_theory": 1.0966127943481416,
+  "time_theory": [
+   1.012126177197623,
+   0.03250478594156616
+  ],
+  "seconds": 28.917344570159912,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.01,
+  "h": 0.002,
+  "E_ratio": 1.1071857327188752,
+  "zeta": -0.005580212197492566,
+  "misfit": 1.6976634116606925e-06,
+  "nfev": 6,
+  "S_theory": 1.0966127943481416,
+  "time_theory": [
+   1.0155445146017994,
+   0.01007417708821482
+  ],
+  "seconds": 22.460729122161865,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.01,
+  "h": 0.00025,
+  "E_ratio": 1.0,
+  "zeta": -0.0007649147545010226,
+  "misfit": 0.05692047569458175,
+  "nfev": 22,
+  "S_theory": 1.0966127943481416,
+  "time_theory": [
+   1.002215942552218,
+   0.08872961145917979
+  ],
+  "seconds": 388.20790910720825,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.01,
+  "h": 0.0025,
+  "E_ratio": 1.1106065622007613,
+  "zeta": -0.024818985017969253,
+  "misfit": 1.346169466210122e-06,
+  "nfev": 8,
+  "S_theory": 1.0966127943481416,
+  "time_theory": [
+   1.0186509911751265,
+   -0.012322533848739891
+  ],
+  "seconds": 19.557204008102417,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.01,
+  "h": 0.003,
+  "E_ratio": 1.1136402252164137,
+  "zeta": -0.04507815708270482,
+  "misfit": 1.0299179032854106e-06,
+  "nfev": 10,
+  "S_theory": 1.0966127943481416,
+  "time_theory": [
+   1.0214456069176048,
+   -0.03468534686929796
+  ],
+  "seconds": 20.012693881988525,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.01,
+  "h": 0.0035,
+  "E_ratio": 1.1162952519742357,
+  "zeta": -0.06590556460568472,
+  "misfit": 1.2425215818738792e-06,
+  "nfev": 7,
+  "S_theory": 1.0966127943481416,
+  "time_theory": [
+   1.0239283618292339,
+   -0.05701426197345941
+  ],
+  "seconds": 14.603663921356201,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.01,
+  "h": 0.004,
+  "E_ratio": 1.1185644394790037,
+  "zeta": -0.0870784518125011,
+  "misfit": 2.0296309749117945e-06,
+  "nfev": 8,
+  "S_theory": 1.0966127943481416,
+  "time_theory": [
+   1.026099255910014,
+   -0.07930927916122421
+  ],
+  "seconds": 13.680710792541504,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.01,
+  "h": 0.0045,
+  "E_ratio": 1.120449682650229,
+  "zeta": -0.10846424528901279,
+  "misfit": 1.8183420180883385e-06,
+  "nfev": 5,
+  "S_theory": 1.0966127943481416,
+  "time_theory": [
+   1.0279582891599452,
+   -0.10157039843259236
+  ],
+  "seconds": 12.080551147460938,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.01,
+  "h": 0.0005,
+  "E_ratio": 1.0920728077132857,
+  "zeta": 0.014334776074140874,
+  "misfit": 9.266227282573405e-07,
+  "nfev": 6,
+  "S_theory": 1.0966127943481416,
+  "time_theory": [
+   1.0043539198967233,
+   0.07746769739745875
+  ],
+  "seconds": 76.62279558181763,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.01,
+  "h": 0.005,
+  "E_ratio": 1.0,
+  "zeta": -0.12566863560831926,
+  "misfit": 0.057058035238299595,
+  "nfev": 17,
+  "S_theory": 1.0966127943481416,
+  "time_theory": [
+   1.0295054615790273,
+   -0.12379761978756393
+  ],
+  "seconds": 16.829679012298584,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.01,
+  "h": 0.00075,
+  "E_ratio": 1.0960275942561035,
+  "zeta": 0.024190192587665638,
+  "misfit": 6.287880681546198e-07,
+  "nfev": 6,
+  "S_theory": 1.0966127943481416,
+  "time_theory": [
+   1.0064139320335166,
+   0.06621425781483686
+  ],
+  "seconds": 58.01501679420471,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.002,
+  "h": 0.001,
+  "E_ratio": 1.0119775441421581,
+  "zeta": 0.054909793843375354,
+  "misfit": 6.094202515108017e-08,
+  "nfev": 6,
+  "S_theory": 1.003637580556977,
+  "time_theory": [
+   1.0083959789625978,
+   0.05496929271131414
+  ],
+  "seconds": 417.40456795692444,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.002,
+  "h": 0.0015,
+  "E_ratio": 1.0157066585409749,
+  "zeta": 0.03246388626707721,
+  "misfit": 1.1560756909798915e-07,
+  "nfev": 7,
+  "S_theory": 1.003637580556977,
+  "time_theory": [
+   1.012126177197623,
+   0.03250478594156616
+  ],
+  "seconds": 481.0697512626648,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.002,
+  "h": 0.002,
+  "E_ratio": 1.0191112048152138,
+  "zeta": 0.01004357899868728,
+  "misfit": 6.685333701058809e-08,
+  "nfev": 7,
+  "S_theory": 1.003637580556977,
+  "time_theory": [
+   1.0155445146017994,
+   0.01007417708821482
+  ],
+  "seconds": 380.6787521839142,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.002,
+  "h": 0.00025,
+  "E_ratio": 1.0057955175816304,
+  "zeta": 0.08848195425281058,
+  "misfit": 8.263404937151086e-08,
+  "nfev": 5,
+  "S_theory": 1.003637580556977,
+  "time_theory": [
+   1.002215942552218,
+   0.08872961145917979
+  ],
+  "seconds": 1284.8685886859894,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.002,
+  "h": 0.0025,
+  "E_ratio": 1.0221878748816489,
+  "zeta": -0.012345974941677672,
+  "misfit": 6.57586164251101e-08,
+  "nfev": 10,
+  "S_theory": 1.003637580556977,
+  "time_theory": [
+   1.0186509911751265,
+   -0.012322533848739891
+  ],
+  "seconds": 603.7422168254852,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.002,
+  "h": 0.003,
+  "E_ratio": 1.0249307214402703,
+  "zeta": -0.03470458491920827,
+  "misfit": 2.4297419161725093e-08,
+  "nfev": 6,
+  "S_theory": 1.003637580556977,
+  "time_theory": [
+   1.0214456069176048,
+   -0.03468534686929796
+  ],
+  "seconds": 476.7748544216156,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.002,
+  "h": 0.0035,
+  "E_ratio": 1.0273401721057505,
+  "zeta": -0.05702777954658359,
+  "misfit": 1.7250833916603448e-07,
+  "nfev": 7,
+  "S_theory": 1.003637580556977,
+  "time_theory": [
+   1.0239283618292339,
+   -0.05701426197345941
+  ],
+  "seconds": 402.6667687892914,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.002,
+  "h": 0.004,
+  "E_ratio": 1.0294096649317406,
+  "zeta": -0.07931889111648112,
+  "misfit": 9.964788685620777e-08,
+  "nfev": 6,
+  "S_theory": 1.003637580556977,
+  "time_theory": [
+   1.026099255910014,
+   -0.07930927916122421
+  ],
+  "seconds": 385.7133572101593,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.002,
+  "h": 0.0045,
+  "E_ratio": 1.0311403587229218,
+  "zeta": -0.101574369310665,
+  "misfit": 3.549632384937856e-08,
+  "nfev": 8,
+  "S_theory": 1.003637580556977,
+  "time_theory": [
+   1.0279582891599452,
+   -0.10157039843259236
+  ],
+  "seconds": 464.1894028186798,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.002,
+  "h": 0.0005,
+  "E_ratio": 1.0079264746758592,
+  "zeta": 0.07734964672178778,
+  "misfit": 1.9036566573039913e-07,
+  "nfev": 8,
+  "S_theory": 1.003637580556977,
+  "time_theory": [
+   1.0043539198967233,
+   0.07746769739745875
+  ],
+  "seconds": 814.3513009548187,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.002,
+  "h": 0.005,
+  "E_ratio": 1.0,
+  "zeta": -0.11795817623141187,
+  "misfit": 0.017292328618032884,
+  "nfev": 29,
+  "S_theory": 1.003637580556977,
+  "time_theory": [
+   1.0295054615790273,
+   -0.12379761978756393
+  ],
+  "seconds": 1574.7537126541138,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.002,
+  "h": 0.00075,
+  "E_ratio": 1.0099908482890683,
+  "zeta": 0.06613573332558985,
+  "misfit": 1.031916421620532e-07,
+  "nfev": 6,
+  "S_theory": 1.003637580556977,
+  "time_theory": [
+   1.0064139320335166,
+   0.06621425781483686
+  ],
+  "seconds": 597.2194755077362,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0025,
+  "h": 0.001,
+  "E_ratio": 1.0140447336770029,
+  "zeta": 0.054826023298543566,
+  "misfit": 8.657839238613291e-08,
+  "nfev": 5,
+  "S_theory": 1.005697780803393,
+  "time_theory": [
+   1.0083959789625978,
+   0.05496929271131414
+  ],
+  "seconds": 288.3485255241394,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0025,
+  "h": 0.0015,
+  "E_ratio": 1.0177810002458296,
+  "zeta": 0.032407964684835304,
+  "misfit": 1.672010414741033e-07,
+  "nfev": 6,
+  "S_theory": 1.005697780803393,
+  "time_theory": [
+   1.012126177197623,
+   0.03250478594156616
+  ],
+  "seconds": 220.51553869247437,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0025,
+  "h": 0.002,
+  "E_ratio": 1.021193448596254,
+  "zeta": 0.010001721645748531,
+  "misfit": 1.6491710185416832e-07,
+  "nfev": 8,
+  "S_theory": 1.005697780803393,
+  "time_theory": [
+   1.0155445146017994,
+   0.01007417708821482
+  ],
+  "seconds": 239.02617955207825,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0025,
+  "h": 0.00025,
+  "E_ratio": 1.0078473885609356,
+  "zeta": 0.0881477798511149,
+  "misfit": 1.0015937466163947e-07,
+  "nfev": 6,
+  "S_theory": 1.005697780803393,
+  "time_theory": [
+   1.002215942552218,
+   0.08872961145917979
+  ],
+  "seconds": 728.4885659217834,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0025,
+  "h": 0.0025,
+  "E_ratio": 1.0242760310470678,
+  "zeta": -0.012379736496597026,
+  "misfit": 1.3259313628052695e-07,
+  "nfev": 7,
+  "S_theory": 1.005697780803393,
+  "time_theory": [
+   1.0186509911751265,
+   -0.012322533848739891
+  ],
+  "seconds": 185.75844931602478,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0025,
+  "h": 0.003,
+  "E_ratio": 1.0270246808198136,
+  "zeta": -0.03473254917613864,
+  "misfit": 1.398988339916333e-07,
+  "nfev": 8,
+  "S_theory": 1.005697780803393,
+  "time_theory": [
+   1.0214456069176048,
+   -0.03468534686929796
+  ],
+  "seconds": 176.59739637374878,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0025,
+  "h": 0.0035,
+  "E_ratio": 1.0294394334649393,
+  "zeta": -0.057052022080570225,
+  "misfit": 1.818467185275761e-07,
+  "nfev": 7,
+  "S_theory": 1.005697780803393,
+  "time_theory": [
+   1.0239283618292339,
+   -0.05701426197345941
+  ],
+  "seconds": 187.76479315757751,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0025,
+  "h": 0.004,
+  "E_ratio": 1.0315124738549692,
+  "zeta": -0.07933997234110428,
+  "misfit": 5.662911514400808e-08,
+  "nfev": 6,
+  "S_theory": 1.005697780803393,
+  "time_theory": [
+   1.026099255910014,
+   -0.07930927916122421
+  ],
+  "seconds": 138.9352467060089,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0025,
+  "h": 0.0045,
+  "E_ratio": 1.0332465071159733,
+  "zeta": -0.10159307491652611,
+  "misfit": 1.7677330760774984e-07,
+  "nfev": 5,
+  "S_theory": 1.005697780803393,
+  "time_theory": [
+   1.0279582891599452,
+   -0.10157039843259236
+  ],
+  "seconds": 127.07540583610535,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0025,
+  "h": 0.0005,
+  "E_ratio": 1.0099847875723629,
+  "zeta": 0.0771821826875974,
+  "misfit": 2.331209138787707e-08,
+  "nfev": 4,
+  "S_theory": 1.005697780803393,
+  "time_theory": [
+   1.0043539198967233,
+   0.07746769739745875
+  ],
+  "seconds": 339.6421887874603,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0025,
+  "h": 0.005,
+  "E_ratio": 1.0,
+  "zeta": -0.11836971253658117,
+  "misfit": 0.01807631115756796,
+  "nfev": 23,
+  "S_theory": 1.005697780803393,
+  "time_theory": [
+   1.0295054615790273,
+   -0.12379761978756393
+  ],
+  "seconds": 532.2799091339111,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0025,
+  "h": 0.00075,
+  "E_ratio": 1.0120536422495807,
+  "zeta": 0.0660241471887039,
+  "misfit": 1.726531216029921e-08,
+  "nfev": 4,
+  "S_theory": 1.005697780803393,
+  "time_theory": [
+   1.0064139320335166,
+   0.06621425781483686
+  ],
+  "seconds": 244.33878183364868,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0033333333333333335,
+  "h": 0.001,
+  "E_ratio": 1.0185249371702196,
+  "zeta": 0.05452490505756204,
+  "misfit": 8.714523945895998e-08,
+  "nfev": 11,
+  "S_theory": 1.0101927218585205,
+  "time_theory": [
+   1.0083959789625978,
+   0.05496929271131414
+  ],
+  "seconds": 194.67508244514465,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0033333333333333335,
+  "h": 0.0015,
+  "E_ratio": 1.0222792738014481,
+  "zeta": 0.03220727902260813,
+  "misfit": 1.922358215753848e-07,
+  "nfev": 5,
+  "S_theory": 1.0101927218585205,
+  "time_theory": [
+   1.012126177197623,
+   0.03250478594156616
+  ],
+  "seconds": 91.84112882614136,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0033333333333333335,
+  "h": 0.002,
+  "E_ratio": 1.0257062657018898,
+  "zeta": 0.00985120993616132,
+  "misfit": 2.4356680823967186e-07,
+  "nfev": 5,
+  "S_theory": 1.0101927218585205,
+  "time_theory": [
+   1.0155445146017994,
+   0.01007417708821482
+  ],
+  "seconds": 74.83548021316528,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0033333333333333335,
+  "h": 0.00025,
+  "E_ratio": 1.0122973499573795,
+  "zeta": 0.08693659129835299,
+  "misfit": 1.374816732137819e-07,
+  "nfev": 6,
+  "S_theory": 1.0101927218585205,
+  "time_theory": [
+   1.002215942552218,
+   0.08872961145917979
+  ],
+  "seconds": 273.3599579334259,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0033333333333333335,
+  "h": 0.0025,
+  "E_ratio": 1.0288029529876246,
+  "zeta": -0.012500090742528149,
+  "misfit": 3.204471180573091e-07,
+  "nfev": 7,
+  "S_theory": 1.0101927218585205,
+  "time_theory": [
+   1.0186509911751265,
+   -0.012322533848739891
+  ],
+  "seconds": 84.50896525382996,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0033333333333333335,
+  "h": 0.003,
+  "E_ratio": 1.0315637104502102,
+  "zeta": -0.03483245537720737,
+  "misfit": 1.4156961050958008e-07,
+  "nfev": 8,
+  "S_theory": 1.0101927218585205,
+  "time_theory": [
+   1.0214456069176048,
+   -0.03468534686929796
+  ],
+  "seconds": 76.67728996276855,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0033333333333333335,
+  "h": 0.0035,
+  "E_ratio": 1.033987814956058,
+  "zeta": -0.05713768078560714,
+  "misfit": 2.441073636386684e-07,
+  "nfev": 6,
+  "S_theory": 1.0101927218585205,
+  "time_theory": [
+   1.0239283618292339,
+   -0.05701426197345941
+  ],
+  "seconds": 67.8734769821167,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0033333333333333335,
+  "h": 0.004,
+  "E_ratio": 1.036071814092858,
+  "zeta": -0.0794153343732975,
+  "misfit": 1.3108492427674356e-07,
+  "nfev": 5,
+  "S_theory": 1.0101927218585205,
+  "time_theory": [
+   1.026099255910014,
+   -0.07930927916122421
+  ],
+  "seconds": 48.207292318344116,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0033333333333333335,
+  "h": 0.0045,
+  "E_ratio": 1.0378126037300537,
+  "zeta": -0.10165982893215468,
+  "misfit": 2.9281976226520054e-07,
+  "nfev": 11,
+  "S_theory": 1.0101927218585205,
+  "time_theory": [
+   1.0279582891599452,
+   -0.10157039843259236
+  ],
+  "seconds": 85.2331268787384,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0033333333333333335,
+  "h": 0.0005,
+  "E_ratio": 1.0144480702924956,
+  "zeta": 0.07657793237815781,
+  "misfit": 9.11176306913336e-08,
+  "nfev": 5,
+  "S_theory": 1.0101927218585205,
+  "time_theory": [
+   1.0043539198967233,
+   0.07746769739745875
+  ],
+  "seconds": 183.59753465652466,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0033333333333333335,
+  "h": 0.005,
+  "E_ratio": 1.0,
+  "zeta": -0.1192305438678545,
+  "misfit": 0.019866954017823072,
+  "nfev": 28,
+  "S_theory": 1.0101927218585205,
+  "time_theory": [
+   1.0295054615790273,
+   -0.12379761978756393
+  ],
+  "seconds": 238.12523436546326,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.0033333333333333335,
+  "h": 0.00075,
+  "E_ratio": 1.0165245954350628,
+  "zeta": 0.06562167197022944,
+  "misfit": 8.517461436229276e-08,
+  "nfev": 5,
+  "S_theory": 1.0101927218585205,
+  "time_theory": [
+   1.0064139320335166,
+   0.06621425781483686
+  ],
+  "seconds": 132.1609296798706,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.005,
+  "h": 0.001,
+  "E_ratio": 1.0313794804809255,
+  "zeta": 0.052773743671447715,
+  "misfit": 1.8698109688976155e-07,
+  "nfev": 9,
+  "S_theory": 1.0232606076329205,
+  "time_theory": [
+   1.0083959789625978,
+   0.05496929271131414
+  ],
+  "seconds": 114.74456429481506,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.005,
+  "h": 0.0015,
+  "E_ratio": 1.035184937717417,
+  "zeta": 0.031043225302917123,
+  "misfit": 9.95395487564918e-08,
+  "nfev": 6,
+  "S_theory": 1.0232606076329205,
+  "time_theory": [
+   1.012126177197623,
+   0.03250478594156616
+  ],
+  "seconds": 62.176116943359375,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.005,
+  "h": 0.002,
+  "E_ratio": 1.0386556892816339,
+  "zeta": 0.008979921467129354,
+  "misfit": 1.5560881577708115e-07,
+  "nfev": 9,
+  "S_theory": 1.0232606076329205,
+  "time_theory": [
+   1.0155445146017994,
+   0.01007417708821482
+  ],
+  "seconds": 75.91546487808228,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.005,
+  "h": 0.00025,
+  "E_ratio": 1.0249737672395836,
+  "zeta": 0.07990703553294441,
+  "misfit": 2.9387236524282256e-07,
+  "nfev": 6,
+  "S_theory": 1.0232606076329205,
+  "time_theory": [
+   1.002215942552218,
+   0.08872961145917979
+  ],
+  "seconds": 201.8603072166443,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.005,
+  "h": 0.0025,
+  "E_ratio": 1.0417912762026986,
+  "zeta": -0.013195413548756207,
+  "misfit": 3.7444632304213054e-07,
+  "nfev": 6,
+  "S_theory": 1.0232606076329205,
+  "time_theory": [
+   1.0186509911751265,
+   -0.012322533848739891
+  ],
+  "seconds": 40.680421113967896,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.005,
+  "h": 0.003,
+  "E_ratio": 1.0445888490851218,
+  "zeta": -0.03541118617386997,
+  "misfit": 2.410558898551228e-07,
+  "nfev": 8,
+  "S_theory": 1.0232606076329205,
+  "time_theory": [
+   1.0214456069176048,
+   -0.03468534686929796
+  ],
+  "seconds": 34.753021478652954,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.005,
+  "h": 0.0035,
+  "E_ratio": 1.0470440299619168,
+  "zeta": -0.057633454756892986,
+  "misfit": 3.332338988736572e-07,
+  "nfev": 6,
+  "S_theory": 1.0232606076329205,
+  "time_theory": [
+   1.0239283618292339,
+   -0.05701426197345941
+  ],
+  "seconds": 24.782253742218018,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.005,
+  "h": 0.004,
+  "E_ratio": 1.049154670473437,
+  "zeta": -0.0798478376266453,
+  "misfit": 1.84248867685766e-07,
+  "nfev": 5,
+  "S_theory": 1.0232606076329205,
+  "time_theory": [
+   1.026099255910014,
+   -0.07930927916122421
+  ],
+  "seconds": 24.4381742477417,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.005,
+  "h": 0.0045,
+  "E_ratio": 1.050918750482625,
+  "zeta": -0.10204485311980468,
+  "misfit": 3.5575661152587373e-07,
+  "nfev": 6,
+  "S_theory": 1.0232606076329205,
+  "time_theory": [
+   1.0279582891599452,
+   -0.10157039843259236
+  ],
+  "seconds": 23.841869592666626,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.005,
+  "h": 0.0005,
+  "E_ratio": 1.0272295916016077,
+  "zeta": 0.07306598057684308,
+  "misfit": 1.8617977101652297e-07,
+  "nfev": 12,
+  "S_theory": 1.0232606076329205,
+  "time_theory": [
+   1.0043539198967233,
+   0.07746769739745875
+  ],
+  "seconds": 251.74523448944092,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.005,
+  "h": 0.005,
+  "E_ratio": 1.0,
+  "zeta": -0.12056123763057547,
+  "misfit": 0.025618278042783316,
+  "nfev": 19,
+  "S_theory": 1.0232606076329205,
+  "time_theory": [
+   1.0295054615790273,
+   -0.12379761978756393
+  ],
+  "seconds": 54.368321657180786,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
+ },
+ {
+  "arm": "nw_mpm",
+  "dx": 0.005,
+  "h": 0.00075,
+  "E_ratio": 1.029349334407791,
+  "zeta": 0.0632836042253121,
+  "misfit": 2.907562413906638e-07,
+  "nfev": 9,
+  "S_theory": 1.0232606076329205,
+  "time_theory": [
+   1.0064139320335166,
+   0.06621425781483686
+  ],
+  "seconds": 170.38851261138916,
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "cr",
+   "tolerance": 1e-09,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "captured_cuda_graph": true
+  }
  }
 ]

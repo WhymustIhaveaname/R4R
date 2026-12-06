@@ -1,0 +1,118 @@
+{
+ "pic27": {
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "gs",
+   "tolerance": 1e-06,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic27",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "max_active_cell_count": 8748,
+   "captured_cuda_graph": true
+  },
+  "depths": [
+   0.0005,
+   0.001,
+   0.0015,
+   0.002,
+   0.0025,
+   0.003,
+   0.0035,
+   0.004,
+   0.0045000000000000005,
+   0.005,
+   0.0055,
+   0.006,
+   0.006500000000000001,
+   0.007
+  ],
+  "force": [
+   0.05128607458688996,
+   0.11741231788288463,
+   0.1981136744672602,
+   0.31462176008657977,
+   0.4264555139975114,
+   0.5392175154252485,
+   0.6667778979648243,
+   0.7875660332766447,
+   0.8992891582575712,
+   1.052445119077509,
+   1.19814302704551,
+   1.3761315454136243,
+   1.5704232996160334,
+   1.7837245572697034
+  ],
+  "speed": 0.059773000195681096,
+  "max_particles_per_cell_at_7mm": 12,
+  "hardware": {
+   "node": "ip-172-31-4-181",
+   "python": "3.12.3",
+   "slurm_job": null,
+   "gpu": "NVIDIA L40S"
+  },
+  "wall_s": 58.72216533400001,
+  "sim_s": 3.5100000000000002,
+  "speed_note": "the whole loop: placing the sphere, the steps and the reads in the windows",
+  "force_read": "sphere: its collider's contact impulses over the step / h"
+ },
+ "tolerance_1e-4": {
+  "settings": {
+   "strain_basis": "Q1d",
+   "solver": "gs",
+   "tolerance": 0.0001,
+   "max_iterations": 250,
+   "carry_residual_strain": "unconverged",
+   "collider_basis": "pic8",
+   "transfer_scheme": "apic",
+   "air_drag": 1.0,
+   "max_active_cell_count": 8748,
+   "captured_cuda_graph": true
+  },
+  "depths": [
+   0.0005,
+   0.001,
+   0.0015,
+   0.002,
+   0.0025,
+   0.003,
+   0.0035,
+   0.004,
+   0.0045000000000000005,
+   0.005,
+   0.0055,
+   0.006,
+   0.006500000000000001,
+   0.007
+  ],
+  "force": [
+   0.05126672779971903,
+   0.11736991527405652,
+   0.1980061476880854,
+   0.31432557647878473,
+   0.4261818663640456,
+   0.539058576930653,
+   0.6665418960831382,
+   0.786732478575273,
+   0.9063172340393066,
+   1.0587791746312922,
+   1.2135818546468562,
+   1.382652217691595,
+   1.5811544873497703,
+   1.7913992296565662
+  ],
+  "speed": 0.11131856026062766,
+  "max_particles_per_cell_at_7mm": 12,
+  "hardware": {
+   "node": "ip-172-31-4-181",
+   "python": "3.12.3",
+   "slurm_job": null,
+   "gpu": "NVIDIA L40S"
+  },
+  "wall_s": 31.531130044999827,
+  "sim_s": 3.5100000000000002,
+  "speed_note": "the whole loop: placing the sphere, the steps and the reads in the windows",
+  "force_read": "sphere: its collider's contact impulses over the step / h"
+ }
+}

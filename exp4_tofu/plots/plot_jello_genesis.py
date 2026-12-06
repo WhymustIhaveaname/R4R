@@ -1,4 +1,5 @@
-"""The Jello video against Genesis's four methods (genesis_jello.py), one figure each, as fig_jello.
+"""The Jello video against Genesis's four methods (genesis_jello.py) and Newton's implicit MPM
+(newton_jello.py), one figure each, as fig_jello.
 
 Each run is a single damped sway; it is drawn with its own frequency and damping, and with the
 video's amplitude and phase, which alone are fitted (plot_jello.matched).
@@ -44,6 +45,15 @@ def labels(arm, r):
                f"$E^\\star = E\\,S\\,T(h)$ = {r['E_ratio']:.4f} $E$ ($S$ from the sway mode of Genesis's mesh, "
                f"$T$ backward Euler's),  $\\beta^\\star = \\beta - h + h^2\\beta\\omega^2/12$ = "
                f"{r['damping_renormalized'] * 1e3:.2f} ms."]
+    elif arm == "nw_mpm":
+        n = r["particles_per_side"]
+        title = (f"Newton 1.8.0, implicit MPM, h = {ms(h)}, {r['dx'] * 1e3:g} mm cells, "
+                 f"{n[0]} x {n[1]} x {n[2]} particles")
+        ren, nom = "renormalized $E^\\star$, $d^\\star$", "nominal $E$, $d$"
+        cap = [head + f"  $d$ (s): the Kelvin-Voigt damping time, $2\\zeta/\\omega$ = {r['damping_nominal'] * 1e3:.2f} ms.",
+               f"$E^\\star$ = {r['E_ratio']:.4f} $E$, $d^\\star$ = {r['damping_renormalized'] * 1e3:.3f} ms: the values at which "
+               f"Newton's step, linearized about rest, sways at {gj.F_VIDEO:.2f} Hz with $\\zeta$ = {gj.ZETA_VIDEO:.3f}.",
+               "The base is held by a layer of kinematic particles."]
     elif arm == "gs_mpm":
         n = r["particles_per_side"]
         title = (f"Genesis 1.5.0, MPM, h = {ms(h)}, {r['dx'] * 1e3:g} mm cells, "
@@ -66,14 +76,15 @@ def labels(arm, r):
     return title, ren, nom, cap
 
 
-def run_label(name, run):
+def run_label(name, run, engine="Genesis"):
     if not np.isfinite(run["f"]):
-        return f"Genesis, {name}: unstable"
-    return f"Genesis, {name}: f {run['f']:.2f} Hz, $\\zeta$ {run['zeta']:.3f}"
+        return f"{engine}, {name}: unstable"
+    return f"{engine}, {name}: f {run['f']:.2f} Hz, $\\zeta$ {run['zeta']:.3f}"
 
 
 def figure(arm, t, q):
     r = json.loads(gj.out_path(arm).read_text())
+    engine = "Newton" if arm.startswith("nw") else "Genesis"
     title, ren, nom, cap = labels(arm, r)
     fig, ax = plt.subplots(figsize=(10, 4.2 + 0.15 * (len(cap) - 2)))
     style(ax)
@@ -82,9 +93,10 @@ def figure(arm, t, q):
     for key, name, color, lw, z in (("renormalized", ren, RENORM, 1.6, 3), ("nominal", nom, "#b4b4b4", 1.2, 2)):
         run = r[key]
         if np.isfinite(run["f"]):
-            ax.plot(t, matched(run["f"], run["zeta"], t, q), color=color, lw=lw, zorder=z, label=run_label(name, run))
+            ax.plot(t, matched(run["f"], run["zeta"], t, q), color=color, lw=lw, zorder=z,
+                    label=run_label(name, run, engine))
         else:
-            ax.plot([], [], color=color, lw=lw, label=run_label(name, run))
+            ax.plot([], [], color=color, lw=lw, label=run_label(name, run, engine))
     ax.set_xlim(0, t[-1])
     ax.set_xlabel("t (s)")
     ax.set_ylabel("sway (pixels)")
@@ -102,7 +114,7 @@ def figure(arm, t, q):
 def main(root, arms):
     use_house_style()
     t, q = video_sway(root)
-    for arm in arms or [a for a in gj.ARMS if gj.out_path(a).exists()]:
+    for arm in arms or [a for a in gj.ARMS + ("nw_mpm",) if gj.out_path(a).exists()]:
         figure(arm, t, q)
 
 

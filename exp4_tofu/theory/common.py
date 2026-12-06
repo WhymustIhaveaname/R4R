@@ -196,7 +196,7 @@ def time_prediction(scheme, h):
     raise ValueError(scheme)
 
 
-def fit(measure_at, starts, zeta_free=True):
+def fit(measure_at, starts, zeta_free=True, diff_step=1e-5, xtol=1e-12, ftol=1e-14):
     """Solve omega(E*, zeta*) = omega0 and zeta(E*, zeta*) = zeta0; returns (E*/E0, zeta*, misfit, nfev).
 
     measure_at(E_ratio, zeta) runs the scheme and returns its (omega, zeta).  Two equations in
@@ -204,7 +204,9 @@ def fit(measure_at, starts, zeta_free=True):
     misfit is |(ln(omega / omega0), zeta - zeta0)|; it is not zero where no value of the
     parameters reproduces the continuum, as when the scheme goes unstable first.  A scheme with
     no damping parameter (zeta_free=False) fits E* to the frequency alone and returns its own,
-    numerical damping as zeta*.
+    numerical damping as zeta*.  diff_step is the relative step of the finite differences: a scheme in
+    float32 (Newton) measures with noise of about 1e-5, which a step of 1e-5 would take for the slope,
+    and which tolerances below it would chase (xtol, ftol: least_squares's).
     """
     best = None
     for x0 in starts:
@@ -217,8 +219,8 @@ def fit(measure_at, starts, zeta_free=True):
             r = [np.log(w / omega0())]
             return np.array(r + [z - ZETA0] if zeta_free else r)
 
-        res = least_squares(fun, x0, method="lm", diff_step=1e-5, x_scale=0.01,
-                            xtol=1e-12, ftol=1e-14, max_nfev=40)
+        res = least_squares(fun, x0, method="lm", diff_step=diff_step, x_scale=0.01,
+                            xtol=xtol, ftol=ftol, max_nfev=40)
         misfit = float(np.linalg.norm(res.fun))
         if best is None or misfit < best[2]:
             E = float(np.exp(res.x[0]))

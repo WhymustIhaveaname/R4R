@@ -1399,6 +1399,17 @@ wheels = [
 ]
 
 [[package]]
+name = "newton"
+version = "1.8.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "warp-lang" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0f/c9/699c3df965c558e28a786906ba00bb24c182880fa2b5e21e78627ef0008e/newton-1.8.0-py3-none-any.whl", hash = "sha256:f17435c1a8bc6451acd5306ce00e296e7c6931eb8b9d9d61e44e876b2cd9caa2", size = 8609387, upload-time = "2026-11-11T15:50:49.648Z" },
+]
+
+[[package]]
 name = "numba"
 version = "0.68.1"
 source = { registry = "https://pypi.org/simple" }
@@ -2344,6 +2355,11 @@ genesis = [
     { name = "genesis-world" },
     { name = "torch" },
 ]
+newton = [
+    { name = "newton" },
+    { name = "torch" },
+    { name = "trimesh" },
+]
 superdex = [
     { name = "superdex" },
 ]
@@ -2355,13 +2371,16 @@ requires-dist = [
     { name = "imageio", extras = ["ffmpeg"] },
     { name = "matplotlib" },
     { name = "mujoco" },
+    { name = "newton", marker = "extra == 'newton'", specifier = "==1.8.0" },
     { name = "numpy" },
     { name = "scipy" },
     { name = "superdex", marker = "extra == 'superdex'", specifier = ">=1.0.1" },
     { name = "sympy" },
     { name = "torch", marker = "extra == 'genesis'", specifier = ">=2.15.0" },
+    { name = "torch", marker = "extra == 'newton'", specifier = ">=2.15.0" },
+    { name = "trimesh", marker = "extra == 'newton'", specifier = ">=4.6.8" },
 ]
-provides-extras = ["superdex", "genesis"]
+provides-extras = ["superdex", "genesis", "newton"]
 
 [[package]]
 name = "requests"
@@ -2889,6 +2908,21 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/e3/05/b17359e1cefb4f909b5e40b1b90a496d987258916dbbf88e842c729f510e/urllib3-2.8.0.tar.gz", hash = "sha256:63bf2ead4c879426ebf22ef2a781eeb4aa3b4ae798a0435506f8687fd5bb9b63", size = 458972, upload-time = "2026-09-15T19:29:36.253Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/92/9d/c4e665119135114480843e7ab388fa94d8480650450e6f8e26b70d323a4c/urllib3-2.8.0-py3-none-any.whl", hash = "sha256:0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3", size = 135717, upload-time = "2026-09-15T19:29:34.577Z" },
+]
+
+[[package]]
+name = "warp-lang"
+version = "1.20.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5c/b8/f6609c389af8dc8694e61b89d8ef75c1fbd04e4bd178082b42aa2826cee0/warp_lang-1.20.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:6401f923629b5a68fbccb1ef291489aa33ccd69b374efc8f91faf94eadc9a737", size = 28697462, upload-time = "2026-11-30T23:29:06.106Z" },
+    { url = "https://files.pythonhosted.org/packages/51/da/1a46de14d3a2ac39e57d82291022bfc30af3f33a9a17b1dfb2ba2ba02e08/warp_lang-1.20.0-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:18ac0c593fbb9f2686639daf7919f5fbbdb267800799193a279b760c3cba2ef0", size = 150140619, upload-time = "2026-11-30T23:29:37.362Z" },
+    { url = "https://files.pythonhosted.org/packages/25/5a/909271219b89e6902462140e8750ee67d3c7ba133a8b953d89e65979af21/warp_lang-1.20.0-py3-none-manylinux_2_34_aarch64.whl", hash = "sha256:2bda124b117b4d3757cde20eb02443adc59cc614e1ff44f60c322d14f937442c", size = 148643711, upload-time = "2026-11-30T23:30:39.711Z" },
+    { url = "https://files.pythonhosted.org/packages/c8/35/6e638a05baaea0cae61eb389d94e6adebb5329e38ad869bee929eec55c0e/warp_lang-1.20.0-py3-none-win_amd64.whl", hash = "sha256:2c4dbffd10bf90e3cfb7e2bf5d32f41447baec97de70d323abb5d8e53f573439", size = 135775984, upload-time = "2026-11-30T23:31:15.162Z" },
+    { url = "https://files.pythonhosted.org/packages/96/7f/2e4d7c2d2c7a22a34d81ac7df2be08a7ccea36c00caa952873e20aa5471b/warp_lang-1.20.0-py3-none-win_arm64.whl", hash = "sha256:1739d8b7d347f0328afb06353fd9ff46d4d1c8d1ba1508b7800afe7036e90f72", size = 124699550, upload-time = "2026-11-30T23:32:27.074Z" },
 ]
 
 [[package]]

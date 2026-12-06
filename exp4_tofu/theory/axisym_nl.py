@@ -10,6 +10,7 @@ its own material:
   "corotated"   Genesis's linear corotated
   "neohookean"  Genesis's stable neo-Hookean (explicit only: its implicit solver has no Hessian)
   "linear"      Genesis's linear, small-strain elasticity in the deformation gradient
+  "hencky"      Newton's MPM: Hooke's law on the log stretch, mu |log V|^2 + lam / 2 (log J)^2
 
 and Genesis's MPM's fixed corotated, which run_indent_particles.register_fixed_corotated adds.
 
@@ -33,7 +34,7 @@ from theory.axisym import graded  # noqa: E402
 
 torch.set_default_dtype(torch.float64)
 torch.set_num_threads(1)   # the tensors are small; more threads only contend
-MODELS = ("stvk", "corotated", "neohookean", "linear")
+MODELS = ("stvk", "corotated", "neohookean", "linear", "hencky")
 JMIN = 0.1
 
 
@@ -62,6 +63,21 @@ def density(model, mu, lam):
             alpha = 1 + mu / lam_s
             J = (F2[:, 0, 0] * F2[:, 1, 1] - F2[:, 0, 1] * F2[:, 1, 0]) * ft
             return 0.5 * (mu * ((F2 * F2).sum((1, 2)) + ft * ft - 3) + lam_s * (J - alpha) ** 2)
+        if model == "hencky":
+            # the in-plane stretches' logs from C = F2^T F2, smooth where they are equal: with m = tr C / 2,
+            # d^2 = m^2 - det C, sum (log s)^2 = ((log det C)^2 + 4 atanh(d / m)^2) / 8
+            C = F2.transpose(1, 2) @ F2
+            m = 0.5 * (C[:, 0, 0] + C[:, 1, 1])
+            det = C[:, 0, 0] * C[:, 1, 1] - C[:, 0, 1] * C[:, 1, 0]
+            # d^2 / m^2, non-negative as written: a clamp of 1 - det / m^2 would zero its derivatives at F = I
+            y = ((C[:, 0, 0] - C[:, 1, 1]) ** 2 + 4 * C[:, 0, 1] ** 2) / (4 * m * m)
+            small = y < 1e-3
+            ys = torch.where(small, torch.full_like(y, 0.5), y)
+            g = torch.where(small, y * (1 + y * (2 / 3 + y * (23 / 45 + y * 44 / 105))),
+                            torch.atanh(torch.sqrt(ys)) ** 2)
+            ld = torch.log(det)
+            lt = torch.log(ft)
+            return mu * ((ld * ld + 4 * g) / 8 + lt * lt) + 0.5 * lam * (0.5 * ld + lt) ** 2
         raise ValueError(model)
     return psi
 

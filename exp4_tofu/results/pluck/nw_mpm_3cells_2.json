@@ -1,0 +1,46 @@
+{
+ "method": "nw_mpm",
+ "cells": 3,
+ "k": 2,
+ "h": 0.00025,
+ "dx": 0.015657204688422632,
+ "particle_size": 0.007828602344211318,
+ "n_particles": 216,
+ "particles_per_side": [
+  6,
+  6,
+  6
+ ],
+ "n_grid_nodes_free": 48,
+ "E_ratio": 0.8510498575829232,
+ "damping": {
+  "d": -0.0017568083843144608
+ },
+ "f_theory": 7.9599372452193915,
+ "zeta_theory": 0.017044670937147406,
+ "sway": "sway y",
+ "sway_check": [
+  "sway y",
+  0.9990034405929712
+ ],
+ "sways_at_E_star": {
+  "sway y": [
+   7.95993724521644,
+   0.017044670937207015,
+   "sway y",
+   0.999003440592971
+  ],
+  "sway x": [
+   8.067699775469034,
+   0.009705348443399165,
+   "sway x",
+   0.9991976481770594
+  ]
+ },
+ "lowest_sway_at_E_star": "sway y",
+ "failed": "d* = -0.00176 s is below -h: no E*, d* gives the sway",
+ "cut": false,
+ "seconds_total": 0.005579471588134766,
+ "node": "ip-172-31-4-181",
+ "gpu": "NVIDIA L40S"
+}

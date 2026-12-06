@@ -1,0 +1,64 @@
+{
+ "method": "nw_mpm",
+ "cells": 10,
+ "k": 1,
+ "h": 0.0005,
+ "dx": 0.00469716140652679,
+ "particle_size": 0.0023505411221229518,
+ "n_particles": 7980,
+ "particles_per_side": [
+  21,
+  20,
+  19
+ ],
+ "n_grid_nodes_free": 1440,
+ "E_ratio": 0.9596308443264099,
+ "damping": {
+  "d": 0.00015733084567576448
+ },
+ "f_theory": 7.959937245215982,
+ "zeta_theory": 0.017044670937176504,
+ "sway": "sway y",
+ "sway_check": [
+  "sway y",
+  0.9996921879298379
+ ],
+ "sways_at_E_star": {
+  "sway y": [
+   7.959937245216505,
+   0.017044670937188706,
+   "sway y",
+   0.9996921879298379
+  ],
+  "sway x": [
+   8.180275896164389,
+   0.017368197013817893,
+   "sway x",
+   0.9993877017531354
+  ]
+ },
+ "lowest_sway_at_E_star": "sway y",
+ "h_s": 0.0005,
+ "n_nodes": 7980,
+ "precision": "float32 (Newton)",
+ "settings": {
+  "strain_basis": "Q1d",
+  "solver": "cr",
+  "tolerance": 1e-09,
+  "max_iterations": 250,
+  "carry_residual_strain": "unconverged",
+  "collider_basis": "pic8",
+  "transfer_scheme": "apic",
+  "air_drag": 1.0,
+  "max_active_cell_count": 4046,
+  "captured_cuda_graph": true
+ },
+ "wall_s": 2.5787322809992475,
+ "sim_s": 0.375,
+ "cut": false,
+ "speed": 0.14542029149869298,
+ "error": 0.1198166158966592,
+ "seconds_total": 2.9159703254699707,
+ "node": "ip-172-31-4-181",
+ "gpu": "NVIDIA L40S"
+}

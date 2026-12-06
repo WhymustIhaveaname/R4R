@@ -6,10 +6,11 @@ statics: the same mesh, material and contact solved for equilibrium at each dept
 (p1_static.py), nothing fitted.
 
 fig_indent_{arm}:    Genesis's FEM, explicit (h at half its stability limit), implicit and through the IPC
-                     coupler (1 ms); Genesis's MPM and PBD, which have no statics: only the
-                     continuum is their reference.  MuJoCo's has none: README.zh.md says why.
+                     coupler (1 ms); Genesis's MPM and PBD and Newton's implicit MPM (1 ms), which have
+                     no statics: only the continuum is their reference.  MuJoCo's has none:
+                     README.zh.md says why.
 
-  python plots/plot_indent.py
+  python plots/plot_indent.py [arm ...]       # every arm, or those given
 """
 
 import json
@@ -45,6 +46,7 @@ def one_step(sel):
 
 # the 5 mm cells pressed on to 7 mm, the depth of Brookfield's test: run file, statics cache name
 DEEP_RUN = {"gs_mpm": ("gs_deep_mpm_5mm.json", None), "gs_pbd": ("gs_deep_pbd_5mm.json", None),
+            "nw_mpm": ("nw_deep_mpm_5mm.json", None),
             "gs_fem_explicit": ("gs_deep_explicit_5mm_rigid.json", "p1_static_neohookean_vertex_12.7mm_0.005000_deep.npy"),
             "gs_fem_implicit": ("gs_deep_implicit_5mm.json", "p1_static_corotated_winkler_12.7mm_0.005000_deep.npy"),
             "gs_ipc": ("ipc_indent_parts/gs_ipc_deep_5.000mm_1000us.json",
@@ -118,6 +120,8 @@ GS_ARMS = (("gs_fem_explicit", "legacy", "neohookean", "vertex", "Genesis 1.5.0,
             "kept out of the sphere.  IPC's barrier width: 2 um."),
            ("gs_mpm", "legacy", "fixed_corotated", None, "Genesis 1.5.0, MPM: legacy coupler, fixed corotated",
             "MPM has no statics to compare with: the continuum is its only reference."),
+           ("nw_mpm", "pic", "hencky", None, "Newton 1.8.0, implicit MPM: contact at the particles, Hencky",
+            "MPM has no statics to compare with: the continuum is its only reference."),
            ("gs_pbd", "legacy", "neohookean", None, "Genesis 1.5.0, PBD: legacy coupler, edge springs",
             "PBD has no statics to compare with: the continuum is its only reference.\n"
             r"Each edge's compliance: $1 / (E \Delta x)$.  $h_{\max}$: the largest step at which some compliance"
@@ -138,7 +142,7 @@ def ipc_rows():
     return rows
 
 
-def genesis():
+def genesis(only=()):
     """Genesis 1.5.0, one figure per solver: the FEM explicit through the legacy coupler (vertex
     contact, stable neo-Hookean), implicit through SAP (the sphere's triangles against the FEM's
     pressure field, a compliant layer, linear corotated) and through the IPC coupler, each against
@@ -147,10 +151,12 @@ def genesis():
     use_house_style()
     rows = [json.loads(p.read_text()) for p in sorted((c.RESULTS / "indent_parts").glob("gs_fem_*.json"))]
     rows += ipc_rows()
-    for arm in ("gs_mpm", "gs_pbd"):
+    for arm in ("gs_mpm", "gs_pbd", "nw_mpm"):
         rows += [r for r in (json.loads(p.read_text()) for p in sorted((c.RESULTS / "indent_parts").glob(f"{arm}_*.json")))
                  if not r.get("cut")]
     for arm, contact, model, kind, title, statics in GS_ARMS:
+        if only and arm not in only:
+            continue
         arm_rows = [r for r in rows if r["arm"] == arm]
         if not arm_rows:
             continue
@@ -175,4 +181,4 @@ def genesis():
 
 
 if __name__ == "__main__":
-    genesis()
+    genesis(tuple(sys.argv[1:]))

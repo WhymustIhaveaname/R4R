@@ -190,10 +190,12 @@ def configure():
 
 
 def tasks():
-    """(method, n, k): speed_accuracy_genesis's and speed_accuracy_mujoco's, k indexing the steps."""
+    """(method, n, k): speed_accuracy_genesis's, speed_accuracy_mujoco's and speed_accuracy_newton's, k
+    indexing the steps."""
     from engines import speed_accuracy_genesis as sg
     from engines import speed_accuracy_mujoco as sm
-    return sg.tasks() + sm.tasks()
+    from engines import speed_accuracy_newton as sn
+    return sg.tasks() + sm.tasks() + sn.tasks()
 
 
 def lattice_interpolation(X, P):
@@ -291,6 +293,29 @@ def genesis_run(method, n, k, gt):
     t, u, wall, sim_s, cut = drive(sim.scene.step, lambda: sim.pos() - sim.X0_t, sim.h, sync, W_t)
     row = {"h_s": sim.h, "E_ratio": th["E_ratio"], "damping": dict(th.get("damping", {})), "S": th.get("S"),
            "T": th.get("T"), "n_nodes": len(X0)}
+    return row | {"wall_s": wall, "sim_s": sim_s, "cut": cut}, t, u
+
+
+def newton_run(n, k, gt):
+    """(row, t, u) of one point of Newton's implicit MPM, one step captured as a CUDA graph."""
+    import torch
+    from engines import speed_accuracy_newton as sn
+    th, theory = sn.theory(n, k)
+    if th["damping"]["d"] <= -th["h"]:            # the compliance C / (1 + d / h) changes sign: no such solid
+        return th | {"failed": f"d* = {th['damping']['d']:.3g} s is below -h: no E*, d* gives the sway"}, None, None
+    sim = sn.NwModel(theory, E, th["h"])
+    W = lattice_interpolation(sim.X - sim.corner, points())
+    sim.set(th["E_ratio"], th["damping"])
+    v0 = gt.start(sim.X - sim.corner)
+    W_t = torch.as_tensor(W.toarray(), dtype=torch.float64, device=sim.X0_t.device)
+    sim.start(v0)                                                # capture, warm up, then start again
+    for _ in range(WARMUP):
+        sim.scene.step()
+    sim.start(v0)
+    t, u, wall, sim_s, cut = drive(sim.scene.step, lambda: sim.pos() - sim.X0_t, sim.h, torch.cuda.synchronize, W_t)
+    sim.start(v0)                                                # checks the grid's capacity, out of the clock
+    row = {k_: v for k_, v in th.items()} | {"h_s": sim.h, "n_nodes": len(sim.X), "precision": "float32 (Newton)",
+                                             "settings": sim.sim.settings}
     return row | {"wall_s": wall, "sim_s": sim_s, "cut": cut}, t, u
 
 
@@ -400,12 +425,16 @@ def run_point(task, gt=None):
     t0 = time.time()
     if method.startswith("mj_"):
         row, t, u = mujoco_run(method, n, k, gt)
+    elif method == "nw_mpm":
+        row, t, u = newton_run(n, k, gt)
     elif method == "gs_ipc":
         row, t, u = ipc_run(n, k, gt)
     else:
         row, t, u = genesis_run(method, n, k, gt)
     row = {"method": method, "cells": n, "k": k, **row}
-    if not row["cut"]:
+    if row.get("failed"):
+        row["cut"] = False
+    elif not row["cut"]:
         row["speed"] = row["sim_s"] / row["wall_s"]
         row["error"] = error(u, gt.displacement(t)) if np.all(np.isfinite(u)) else float("nan")
     row["seconds_total"] = time.time() - t0
@@ -417,7 +446,8 @@ def run_point(task, gt=None):
         pass
     OUT.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(row, indent=1, default=float))
-    print(out.name, "cut" if row["cut"] else f"error {row['error']:.4g}, speed {row['speed']:.3g}", flush=True)
+    print(out.name, row["failed"] if row.get("failed") else "cut" if row["cut"]
+          else f"error {row['error']:.4g}, speed {row['speed']:.3g}", flush=True)
     return out.name
 
 

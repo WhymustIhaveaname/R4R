@@ -1,0 +1,513 @@
+{
+ "points": {
+  "10 mm, 1 ms": {
+   "dx": 0.01,
+   "h": 0.001,
+   "omega0": 90.19700624295825,
+   "variants": {
+    "arm": {
+     "omega": 85.80312662617555,
+     "zeta": 0.17080060707540312,
+     "rollout_wall_s": 0.6666260269994382,
+     "steps": 300
+    },
+    "tolerance 1e-4 (default)": {
+     "omega": 52.282899865694304,
+     "zeta": 0.2714123193298568,
+     "rollout_wall_s": 0.6066818529998272,
+     "steps": 300
+    },
+    "tolerance 1e-6": {
+     "omega": 85.32568293939374,
+     "zeta": 0.10206895704262986,
+     "rollout_wall_s": 0.6093373640005666,
+     "steps": 300
+    },
+    "Gauss-Seidel (default), tolerance 1e-9": {
+     "omega": 85.80334635103516,
+     "zeta": 0.1707989841505006,
+     "rollout_wall_s": 1.699682176999886,
+     "steps": 300
+    },
+    "Gauss-Seidel, tolerance 1e-9, 1000 iterations": {
+     "omega": 85.80334635103516,
+     "zeta": 0.1707989841505006,
+     "rollout_wall_s": 1.6989980349999314,
+     "steps": 300
+    },
+    "Gauss-Seidel, tolerance 1e-4 (both defaults)": {
+     "omega": 85.8032041945303,
+     "zeta": 0.170797396635896,
+     "rollout_wall_s": 0.9639502029995128,
+     "steps": 300
+    },
+    "strain basis P0 (default)": {
+     "omega": 82.97686935175503,
+     "zeta": 0.1690977940376694,
+     "rollout_wall_s": 0.5422466990003159,
+     "steps": 300
+    },
+    "strain basis P1d": {
+     "omega": 85.78742542516342,
+     "zeta": 0.17085267563204717,
+     "rollout_wall_s": 0.632134777999454,
+     "steps": 300
+    },
+    "residual strain not carried (default)": {
+     "omega": 85.80292174395599,
+     "zeta": 0.17080303060462942,
+     "rollout_wall_s": 0.6938419320003959,
+     "steps": 300
+    },
+    "PIC transfer": {
+     "omega": 91.12630140900296,
+     "zeta": 0.9999997045248885,
+     "rollout_wall_s": 0.7573819480003294,
+     "steps": 300
+    },
+    "air drag 0 (default 1)": {
+     "omega": 85.80300779754802,
+     "zeta": 0.17078400098301796,
+     "rollout_wall_s": 0.6937763390005784,
+     "steps": 300
+    },
+    "solver settings at their defaults (P0, Gauss-Seidel, 1e-4, no residual strain)": {
+     "omega": 82.976698468678,
+     "zeta": 0.16910014727255554,
+     "rollout_wall_s": 0.5407203830000071,
+     "steps": 300
+    }
+   },
+   "theory": {
+    "Q1d": {
+     "omega": 85.79994034762187,
+     "zeta": 0.17081201126358522
+    },
+    "P1d": {
+     "omega": 85.78380260976178,
+     "zeta": 0.17086345995600086
+    },
+    "P0": {
+     "omega": 82.97479983025752,
+     "zeta": 0.16911752283634965
+    }
+   }
+  },
+  "5 mm, 0.25 ms": {
+   "dx": 0.005,
+   "h": 0.00025,
+   "omega0": 90.19700624295825,
+   "variants": {
+    "arm": {
+     "omega": 89.07365852706675,
+     "zeta": 0.1188139138574272,
+     "rollout_wall_s": 3.6596316600007412,
+     "steps": 1200
+    },
+    "tolerance 1e-4 (default)": {
+     "omega": 21.774231611625915,
+     "zeta": 0.4870759205708278,
+     "rollout_wall_s": 3.2748217640000803,
+     "steps": 1200
+    },
+    "tolerance 1e-6": {
+     "omega": 89.55817792743147,
+     "zeta": 0.07701863708644147,
+     "rollout_wall_s": 3.3230098180001733,
+     "steps": 1200
+    },
+    "Gauss-Seidel (default), tolerance 1e-9": {
+     "omega": 89.07343234786464,
+     "zeta": 0.11882544690871685,
+     "rollout_wall_s": 9.151861994000683,
+     "steps": 1200
+    },
+    "Gauss-Seidel, tolerance 1e-9, 1000 iterations": {
+     "omega": 89.07343234786464,
+     "zeta": 0.11882544690871685,
+     "rollout_wall_s": 9.15828036700077,
+     "steps": 1200
+    },
+    "Gauss-Seidel, tolerance 1e-4 (both defaults)": {
+     "omega": 89.07363465283753,
+     "zeta": 0.11881176485258801,
+     "rollout_wall_s": 4.674382890999368,
+     "steps": 1200
+    },
+    "strain basis P0 (default)": {
+     "omega": 88.28569712097065,
+     "zeta": 0.11806343224231418,
+     "rollout_wall_s": 2.5000162360001923,
+     "steps": 1200
+    },
+    "strain basis P1d": {
+     "omega": 89.07138735914923,
+     "zeta": 0.11882093658881653,
+     "rollout_wall_s": 2.9431925299995783,
+     "steps": 1200
+    },
+    "residual strain not carried (default)": {
+     "omega": 89.06937828707372,
+     "zeta": 0.11879531107184875,
+     "rollout_wall_s": 3.728192802999729,
+     "steps": 1200
+    },
+    "PIC transfer": {
+     "omega": 93.09305014676742,
+     "zeta": 0.999999564263828,
+     "rollout_wall_s": 3.6957620639996094,
+     "steps": 1200
+    },
+    "air drag 0 (default 1)": {
+     "omega": 89.07369515877865,
+     "zeta": 0.11880455254603145,
+     "rollout_wall_s": 3.7249237449996144,
+     "steps": 1200
+    },
+    "solver settings at their defaults (P0, Gauss-Seidel, 1e-4, no residual strain)": {
+     "omega": 88.28562096578281,
+     "zeta": 0.11806463265343793,
+     "rollout_wall_s": 2.6011157470002217,
+     "steps": 1200
+    }
+   },
+   "theory": {
+    "Q1d": {
+     "omega": 89.07108033161961,
+     "zeta": 0.11880389662063441
+    },
+    "P1d": {
+     "omega": 89.06899862979026,
+     "zeta": 0.11880538959707868
+    },
+    "P0": {
+     "omega": 88.28399912691177,
+     "zeta": 0.11803085301471575
+    }
+   }
+  },
+  "2 mm, 5 ms": {
+   "dx": 0.002,
+   "h": 0.005,
+   "omega0": 90.19700624295825,
+   "variants": {
+    "arm": {
+     "omega": 84.96526566580496,
+     "zeta": 0.30203557191038327,
+     "rollout_wall_s": 7.950973238000188,
+     "steps": 60
+    },
+    "tolerance 1e-4 (default)": {
+     "omega": 67.02972653769706,
+     "zeta": -0.015287037127806864,
+     "rollout_wall_s": 0.887809728999855,
+     "steps": 60
+    },
+    "tolerance 1e-6": {
+     "omega": 84.9166381062514,
+     "zeta": 0.2897044096171327,
+     "rollout_wall_s": 1.158610114000112,
+     "steps": 60
+    },
+    "Gauss-Seidel (default), tolerance 1e-9": {
+     "omega": 85.06315926025066,
+     "zeta": 0.29946374745326193,
+     "rollout_wall_s": 11.148361608999949,
+     "steps": 60
+    },
+    "Gauss-Seidel, tolerance 1e-9, 1000 iterations": {
+     "omega": 84.96525071280402,
+     "zeta": 0.3020348271165836,
+     "rollout_wall_s": 177.82752601099946,
+     "steps": 60
+    },
+    "Gauss-Seidel, tolerance 1e-4 (both defaults)": {
+     "omega": 108.8233650336484,
+     "zeta": 0.13104950519003136,
+     "rollout_wall_s": 7.362813102000473,
+     "steps": 60
+    },
+    "strain basis P0 (default)": {
+     "omega": 84.85328428366925,
+     "zeta": 0.3016503539032399,
+     "rollout_wall_s": 2.9280880880005498,
+     "steps": 60
+    },
+    "strain basis P1d": {
+     "omega": 84.96521386117871,
+     "zeta": 0.3020353599918649,
+     "rollout_wall_s": 9.613806092999766,
+     "steps": 60
+    },
+    "residual strain not carried (default)": {
+     "omega": 84.96524662249973,
+     "zeta": 0.3020348402980632,
+     "rollout_wall_s": 35.34748420100004,
+     "steps": 60
+    },
+    "PIC transfer": {
+     "omega": 85.10379142316181,
+     "zeta": 0.30939798847499095,
+     "rollout_wall_s": 35.18353928899978,
+     "steps": 60
+    },
+    "air drag 0 (default 1)": {
+     "omega": 84.96532500695655,
+     "zeta": 0.30202923627962025,
+     "rollout_wall_s": 35.15333674199974,
+     "steps": 60
+    },
+    "solver settings at their defaults (P0, Gauss-Seidel, 1e-4, no residual strain)": {
+     "omega": 79.17352756539825,
+     "zeta": 0.2539888396426658,
+     "rollout_wall_s": 1.6125384489996577,
+     "steps": 60
+    }
+   },
+   "theory": {
+    "Q1d": {
+     "omega": 84.96027351480247,
+     "zeta": 0.3020349277371696
+    },
+    "P1d": {
+     "omega": 84.96021692713695,
+     "zeta": 0.3020347329414272
+    },
+    "P0": {
+     "omega": 84.84845185590977,
+     "zeta": 0.30164943378665177
+    }
+   }
+  }
+ },
+ "zero_modes": {
+  "dx": 0.01,
+  "omega0": 90.19700624295825,
+  "bases": {
+   "P0": {
+    "below_1_rad_s": 69,
+    "lowest_above": [
+     32.67520776478017,
+     45.24777157376439,
+     45.40886228111649,
+     49.174613727226344,
+     49.506615433596835,
+     54.50287887041625
+    ]
+   },
+   "P1d": {
+    "below_1_rad_s": 9,
+    "lowest_above": [
+     56.214148954736004,
+     69.5142609049956,
+     86.1130572642693,
+     99.66437569956885,
+     105.90548733138635,
+     115.90580944279336
+    ]
+   },
+   "Q1d": {
+    "below_1_rad_s": 6,
+    "lowest_above": [
+     86.13218582640164,
+     115.94064914834098,
+     128.30621694090257,
+     133.75506147277034,
+     142.36489866006843,
+     153.61782551338976
+    ]
+   }
+  }
+ },
+ "amplitude": {
+  "dx": 0.01,
+  "h": 0.001,
+  "theory": {
+   "omega": 86.15130087619858,
+   "zeta": 0.07607845858242582
+  },
+  "x0.1": {
+   "omega": 86.1719522545932,
+   "zeta": 0.07602127578512924
+  },
+  "x1": {
+   "omega": 86.15354244043132,
+   "zeta": 0.07607200972516048
+  },
+  "x10": {
+   "omega": 86.15204174451492,
+   "zeta": 0.07608247521769063
+  }
+ },
+ "capture": [
+  {
+   "dx": 0.0025,
+   "temporary_store": false,
+   "returncode": 1,
+   "output": [
+    "Warp CUDA error 700: an illegal memory access was encountered (in function release_now, /builds/omniverse/warp/warp/native/warp.cu:543)",
+    "Warp CUDA error 700: an illegal memory access was encountered (in function release_now, /builds/omniverse/warp/warp/native/warp.cu:543)"
+   ]
+  },
+  {
+   "dx": 0.0025,
+   "temporary_store": true,
+   "returncode": 0,
+   "output": [
+    "ok 0.020625008270144463"
+   ]
+  },
+  {
+   "dx": 0.002,
+   "temporary_store": true,
+   "returncode": 1,
+   "output": [
+    "Warp CUDA error 700: an illegal memory access was encountered (in function release_now, /builds/omniverse/warp/warp/native/warp.cu:543)",
+    "Warp CUDA error 700: an illegal memory access was encountered (in function release_now, /builds/omniverse/warp/warp/native/warp.cu:543)"
+   ]
+  }
+ ],
+ "gpu": "NVIDIA L40S",
+ "settings_of_the_arm": {
+  "strain_basis": "Q1d",
+  "solver": "cr",
+  "tolerance": 1e-09,
+  "max_iterations": 250,
+  "collider_basis": "pic8"
+ },
+ "sphere_sag": {
+  "newton_sphere_shape": {
+   "faces": 2048,
+   "deepest_facet_m": 7.623235593058088e-05
+  },
+  "icosphere_6": {
+   "faces": 81920,
+   "deepest_facet_m": 9.047162978711998e-07
+  }
+ },
+ "modal": {
+  "Q1d": {
+   "10.000 mm": {
+    "S": 1.0966127943481416,
+    "omega": 86.1321858264051,
+    "overlap": 0.9998123767447346,
+    "zero_energy_modes": 6,
+    "lowest_above_zero": [
+     86.13218582640296,
+     115.94064914833677,
+     128.3062169408975,
+     133.7550614727676,
+     142.3648986600676,
+     153.6178255133775
+    ]
+   },
+   "5.000 mm": {
+    "S": 1.0232606076329205,
+    "omega": 89.1659406002368,
+    "overlap": 0.9999837283601897,
+    "zero_energy_modes": 6,
+    "lowest_above_zero": [
+     89.16594060023694,
+     120.97547505150906,
+     132.76543126807354,
+     139.42706498199254,
+     142.42502123293698,
+     156.97448660195641
+    ]
+   },
+   "3.333 mm": {
+    "S": 1.0101927218585205,
+    "omega": 89.74081417638547,
+    "overlap": 0.999996343663154,
+    "zero_energy_modes": 6,
+    "lowest_above_zero": [
+     89.74081417639344,
+     121.87233346774997,
+     133.53110381355913,
+     140.4831488091894,
+     142.36682674914377,
+     156.88565658202467
+    ]
+   }
+  },
+  "P1d": {
+   "10.000 mm": {
+    "S": 1.097100036502655,
+    "omega": 86.11305726426995,
+    "overlap": 0.9998069854334316,
+    "zero_energy_modes": 9,
+    "lowest_above_zero": [
+     56.21414895473446,
+     69.51426090500001,
+     86.11305726426112,
+     99.66437569956335,
+     105.90548733138753,
+     115.90580944278402
+    ]
+   },
+   "5.000 mm": {
+    "S": 1.0233105821876658,
+    "omega": 89.1637633127824,
+    "overlap": 0.999983678163474,
+    "eigenpairs_searched": 8,
+    "zero_energy_modes": 9,
+    "lowest_above_zero": [
+     56.91331366310295,
+     70.92359268401995,
+     89.16376331278026,
+     100.98563029060924,
+     107.40831080415721,
+     118.87025436485901
+    ]
+   },
+   "3.333 mm": {
+    "S": 1.0102036781902326,
+    "omega": 89.74032752561622,
+    "overlap": 0.99999633819928,
+    "eigenpairs_searched": 8,
+    "zero_energy_modes": 9,
+    "lowest_above_zero": [
+     57.03368055141765,
+     71.17153340293119,
+     89.74032752562154,
+     101.22348385923944,
+     107.67542979596733,
+     119.03039405916974
+    ]
+   }
+  },
+  "P0": {
+   "10.000 mm": {
+    "S": 1.1747459166856609,
+    "omega": 83.21855125267751,
+    "overlap": 0.9993397155469332,
+    "eigenpairs_searched": 8,
+    "zero_energy_modes": 69,
+    "lowest_above_zero": [
+     32.675207764778584,
+     45.247771573766066,
+     45.408862281116484,
+     49.174613727235936,
+     49.5066154336033,
+     54.50287887041611
+    ]
+   },
+   "5.000 mm": {
+    "S": 1.0416630552020525,
+    "omega": 88.3748098468827,
+    "overlap": 0.9999775121398202,
+    "eigenpairs_searched": 32,
+    "zero_energy_modes_at_least": 120,
+    "lowest_above_zero": []
+   },
+   "3.333 mm": {
+    "S": 1.0183614306571664,
+    "omega": 89.38016493073671,
+    "overlap": 0.9999960894371432,
+    "eigenpairs_searched": 32,
+    "zero_energy_modes_at_least": 120,
+    "lowest_above_zero": []
+   }
+  }
+ }
+}

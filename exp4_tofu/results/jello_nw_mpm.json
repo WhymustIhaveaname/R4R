@@ -1,0 +1,111 @@
+{
+ "arm": "nw_mpm",
+ "E": 11772.174683023268,
+ "C": 2.4261410434125192,
+ "h": 0.001,
+ "dx": 0.005,
+ "particle_size": 0.00247447716273455,
+ "particles_per_side": [
+  20,
+  19,
+  18
+ ],
+ "n_particles": 6840,
+ "n_grid_nodes_free": 1080,
+ "sway": "sway y",
+ "sway_check": [
+  "sway y",
+  0.9996794885658897
+ ],
+ "sways_at_E_star": {
+  "sway y": [
+   8.009999999999563,
+   0.01499999999998691,
+   "sway y",
+   0.9996794885658895
+  ],
+  "sway x": [
+   7.943531785713534,
+   0.014972153204417055,
+   "sway x",
+   0.9997078748700415
+  ]
+ },
+ "twist_check": [
+  "twist",
+  0.999662883867352
+ ],
+ "E_ratio": 0.9494320108601622,
+ "f_theory": 8.009999999999842,
+ "zeta_theory": 0.014999999999968722,
+ "f_theory_nominal": 8.214897711585,
+ "zeta_theory_nominal": 0.04144674749025567,
+ "f_twist_theory": 9.806920756869237,
+ "zeta_twist_theory": 0.019167730391748405,
+ "damping_nominal": 0.0005960859291831287,
+ "damping_renormalized": -0.0004145813483696954,
+ "theory_seconds": 47.94584608078003,
+ "build_seconds": 16.437172174453735,
+ "settings": {
+  "strain_basis": "Q1d",
+  "solver": "cr",
+  "tolerance": 1e-09,
+  "max_iterations": 250,
+  "carry_residual_strain": "unconverged",
+  "collider_basis": "pic8",
+  "transfer_scheme": "apic",
+  "air_drag": 1.0,
+  "max_active_cell_count": 3536,
+  "captured_cuda_graph": true
+ },
+ "nominal": {
+  "f": 8.216654516505661,
+  "zeta": 0.04144204457263018,
+  "seconds": 67.60610365867615,
+  "base_max_displacement": 1.4986310734044217e-09,
+  "steps": 2555,
+  "q_max": 0.0011816623480087564
+ },
+ "renormalized": {
+  "f": 8.0108270237413,
+  "zeta": 0.014997111793054359,
+  "seconds": 8.988763570785522,
+  "base_max_displacement": 1.4986310734044217e-09,
+  "steps": 2555,
+  "q_max": 0.0012633739484259542
+ },
+ "twist": {
+  "f": 9.810174514691735,
+  "zeta": 0.019163278398333688,
+  "seconds": 8.973161458969116,
+  "base_max_displacement": 1.4986310734044217e-09
+ },
+ "other_sway_calibrated": {
+  "sway": "sway x",
+  "E_ratio": 0.96539151769388,
+  "damping": -0.0004182096763941507,
+  "check": [
+   "sway x",
+   0.9997078743978617
+  ],
+  "sways_at_E_star": {
+   "sway y": [
+    8.077024282541446,
+    0.015028886621455755,
+    "sway y",
+    0.9996794877007111
+   ],
+   "sway x": [
+    8.009999999999804,
+    0.014999999999997493,
+    "sway x",
+    0.9997078743978617
+   ]
+  },
+  "f": 8.010993736344036,
+  "zeta": 0.014995688129856138,
+  "seconds": 14.459467649459839
+ },
+ "total_seconds": 198.32216548919678,
+ "gpu": "NVIDIA L40S"
+}

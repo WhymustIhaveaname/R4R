@@ -1,0 +1,48 @@
+{
+ "arm": "nw_mpm",
+ "dx": 0.002,
+ "h": 0.001,
+ "contact": "pic",
+ "depths": [
+  0.00025,
+  0.0005,
+  0.00075,
+  0.001,
+  0.00125,
+  0.0015,
+  0.00175,
+  0.002,
+  0.0022500000000000003,
+  0.0025
+ ],
+ "speed": 0.00955670230704928,
+ "cut": true,
+ "step": {
+  "rule": "1 ms, as the implicit FEM"
+ },
+ "reference_model": "hencky",
+ "build_seconds": 4.622074842453003,
+ "hardware": {
+  "node": "ip-172-31-4-181",
+  "python": "3.12.3",
+  "slurm_job": null,
+  "gpu": "NVIDIA L40S"
+ },
+ "sphere_mass": null,
+ "sphere_inertia_z": null,
+ "force_read": "sphere: its collider's contact impulses over the step / h",
+ "settings": {
+  "strain_basis": "Q1d",
+  "solver": "gs",
+  "tolerance": 1e-06,
+  "max_iterations": 250,
+  "carry_residual_strain": "unconverged",
+  "collider_basis": "pic8",
+  "transfer_scheme": "apic",
+  "air_drag": 1.0,
+  "max_active_cell_count": 77976,
+  "captured_cuda_graph": false
+ },
+ "first_contact_depth": 1.8953000614860965e-05,
+ "seconds": 15.558221340179443
+}

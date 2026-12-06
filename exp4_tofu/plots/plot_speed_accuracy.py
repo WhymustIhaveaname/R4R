@@ -26,9 +26,9 @@ from theory import common as c  # noqa: E402
 from figures import INK2, clear_legends, style, use_house_style  # noqa: E402
 
 DATA = c.RESULTS / "pluck"
-# colour by engine; marker by method, shared by the two engines' like methods: a circle for
-# symplectic Euler on linear tetrahedra, a square for backward Euler on them
-ENGINE = {"mujoco": "#2a78d6", "genesis": "#eb6834"}
+# colour by engine; marker by method, shared by the engines' like methods: a circle for
+# symplectic Euler on linear tetrahedra, a square for backward Euler on them, a plus for MPM
+ENGINE = {"mujoco": "#2a78d6", "genesis": "#eb6834", "newton": "#1baf7a"}
 METHODS = {   # name: (label, engine, marker), the README's order
     "mj_discrete": ("MJWarp flex, discrete", "mujoco", "s"),
     "mj_euler": ("MJWarp flex, Euler", "mujoco", "o"),
@@ -38,6 +38,7 @@ METHODS = {   # name: (label, engine, marker), the README's order
     "gs_ipc": ("Genesis FEM, IPC", "genesis", "D"),
     "gs_mpm": ("Genesis MPM", "genesis", "P"),
     "gs_pbd": ("Genesis PBD", "genesis", "X"),
+    "nw_mpm": ("Newton MPM", "newton", "P"),
 }
 # the steps tried on each mesh (pluck.tasks), and whether they scale with the mesh (then their range is shown)
 STEPS = {
@@ -49,6 +50,7 @@ STEPS = {
     "gs_ipc": ("2, 1, 0.5, 0.25 ms", False),
     "gs_mpm": ("1, 0.5 \N{MULTIPLICATION SIGN} suggested", True),
     "gs_pbd": ("0.9, 0.5, 0.25 \N{MULTIPLICATION SIGN} h_max", True),
+    "nw_mpm": ("1, 0.5, 0.25 ms", False),
 }
 TOP = 100.0   # %, the y axis's top; a run above it diverged
 GM = 1e3 * float(np.prod([0.049, 0.047, 0.045]) ** (1 / 3))   # mm, jello_model.SIDES's cube of equal volume

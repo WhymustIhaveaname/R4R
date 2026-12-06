@@ -29,6 +29,7 @@ ARMS = {
     "gs_fem_explicit": ("genesis", "symplectic_exp_mass", "volume", "mass", DXS),
     "gs_fem_implicit": ("genesis", "backward_euler_beta", "volume", "stiffness", DXS),
     "gs_mpm": ("genesis", "symplectic_none", None, "none", DXS),
+    "nw_mpm": ("newton", "backward_euler_beta", None, "stiffness", DXS),
 }
 MPM_FRACTIONS = (0.25, 0.5, 1.0, 2.0)   # of Genesis's suggested substep, 0.02 dx (s, dx in m)
 
@@ -84,6 +85,9 @@ def make_block(arm, dx, h):
     if arm == "gs_mpm":
         from engines.genesis_sim import GsMpmBlock
         return GsMpmBlock(arm, dx, h)
+    if arm == "nw_mpm":
+        from engines.newton_mpm import NwBlock
+        return NwBlock(arm, dx, h)
     from engines.genesis_sim import GsBlock
     return GsBlock(arm, dx, h)
 
@@ -97,6 +101,10 @@ def run_point(task):
     table = theory_table()
     _, scheme, kind, damping, _ = ARMS[arm]
     S = table[f"{dx:.6f}_{kind}"]["S"] if kind else 1.0
+    if arm == "nw_mpm":                 # Newton's S: its mixed stiffness's mode on the lumped masses
+        from engines import newton_mpm as nm
+        from theory import newton_mpm_linear as nl
+        S = nl.modal_S(dx, nm.STRAIN_BASIS)
     e, z = c.time_prediction(scheme, h)
     block = make_block(arm, dx, h)
     free = damping != "none"
@@ -106,13 +114,24 @@ def run_point(task):
     theory = c.RESULTS / "mpm_theory_parts" / f"{dx * 1e3:.3f}mm_{h * 1e6:.1f}us.json"
     if arm == "gs_mpm" and theory.exists():
         start = (np.log(json.loads(theory.read_text())["E_ratio"]), z)
-    E, Z, misfit, nfev = c.fit(block.measure, [start], zeta_free=free)
-    if misfit > 1e-8:
-        E2, Z2, m2, n2 = c.fit(block.measure, [(np.log(S), c.ZETA0)], zeta_free=free)
+    # likewise Newton's linearized step (newton_mpm_linear.py) for its E* and zeta*
+    theory = c.RESULTS / "newton_mpm_theory_parts" / f"{dx * 1e3:.3f}mm_{h * 1e6:.1f}us.json"
+    if arm == "nw_mpm" and theory.exists():
+        t = json.loads(theory.read_text())
+        start = (np.log(t["E_ratio"]), t["zeta"])
+    # Newton is float32: its measurement has noise of about 1e-5, below which the fit stops
+    opts = dict(diff_step=1e-3, xtol=1e-6, ftol=1e-8) if arm == "nw_mpm" else {}
+    E, Z, misfit, nfev = c.fit(block.measure, [start], zeta_free=free, **opts)
+    if misfit > (1e-5 if arm == "nw_mpm" else 1e-8):
+        E2, Z2, m2, n2 = c.fit(block.measure, [(np.log(S), c.ZETA0)], zeta_free=free, **opts)
         nfev += n2
         if m2 < misfit:
             E, Z, misfit = E2, Z2, m2
-    row = {"arm": arm, "dx": dx, "h": h, "E_ratio": E, "zeta": Z, "misfit": misfit, "nfev": nfev,
+    if arm == "nw_mpm":
+        extra = {"settings": block.scene.settings}
+    else:
+        extra = {}
+    row = {"arm": arm, "dx": dx, "h": h, "E_ratio": E, "zeta": Z, "misfit": misfit, "nfev": nfev, **extra,
            "S_theory": S, "time_theory": [e, z], "seconds": time.time() - t0}
     import os
     os.listdir(PARTS.parent)   # an NFS client may cache that the directory is missing; a listing refreshes it
@@ -122,14 +141,20 @@ def run_point(task):
 
 
 def merge():
-    rows = [json.loads(p.read_text()) for p in sorted(PARTS.glob("*.json"))]
-    (c.RESULTS / "flow.json").write_text(json.dumps(rows, indent=1))
-    print("merged", len(rows), "points")
+    """The parts into flow.json, replacing the rows of the same (arm, dx, h) and keeping the others."""
+    parts = [json.loads(p.read_text()) for p in sorted(PARTS.glob("*.json"))]
+    path = c.RESULTS / "flow.json"
+    old = json.loads(path.read_text()) if path.exists() else []
+    key = lambda r: (r["arm"], round(r["dx"], 9), round(r["h"], 9))  # noqa: E731
+    new = {key(r) for r in parts}
+    rows = [r for r in old if key(r) not in new] + parts
+    path.write_text(json.dumps(rows, indent=1))
+    print("merged", len(parts), "parts;", len(rows), "points")
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--engine", choices=("mujoco", "genesis"))
+    ap.add_argument("--engine", choices=("mujoco", "genesis", "newton"))
     ap.add_argument("--arm", action="append")
     ap.add_argument("--jobs", type=int, default=1)
     ap.add_argument("--merge", action="store_true")

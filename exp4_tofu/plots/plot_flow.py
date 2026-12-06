@@ -11,6 +11,10 @@ fig_flow_{arm}:       one per scheme, its panels in a row.  Against h, the part 
 fig_flow_mpm:         MPM, which has no damping parameter: E* and its own damping against dx,
                       with the mode of its linearized step (mpm_linear.py), nothing fitted.
 fig_flow_pbd:         PBD likewise, with its linearized step (pbd_linear.py).
+fig_flow_nw_mpm:      Newton's implicit MPM, which has a damping parameter: E* and zeta* against h,
+                      with the mode of its linearized step (newton_mpm_linear.py), nothing fitted,
+                      and backward Euler's counterterms on the mixed stiffness; and the damping the
+                      transfer adds, against dx^4 / h.
 """
 
 import json
@@ -330,11 +334,125 @@ def pbd_figure():
     print("wrote", c.RESULTS / "fig_flow_pbd.png")
 
 
+NW_MISFIT_FLOAT32 = 1e-5   # Newton is float32: its fits stop near a misfit of 1e-6, some just above
+
+
+def newton_figure(rows):
+    """Newton: E*/E - 1 and zeta* against h, one colour per dx, with the linearized step's (rings) and the
+    counterterms of backward Euler on the mixed stiffness and lumped masses (dashed, no transfer); and the
+    transfer's damping, the linearized step's own zeta at E* with d = 0 less the same step's with a
+    lossless transfer (the masses, the air drag, the start and the reading unchanged), against dx^4 / h.
+    Runs pass at the other arms' misfit, MISFIT_MAX; those between it and NW_MISFIT_FLOAT32 are drawn
+    apart (triangles)."""
+    sel = [r for r in rows if r["arm"] == "nw_mpm"]
+    path = c.RESULTS / "newton_mpm_theory.json"
+    theory = json.loads(path.read_text()) if path.exists() else []
+    if not sel and not theory:
+        return
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4.8))
+    for ax in axes:
+        style(ax)
+    hs = np.linspace(0.0, 5.2e-3, 200)
+    e_t = np.array([c.time_prediction("backward_euler_beta", h) for h in hs])
+    worst = [0.0, 0.0]
+    n_pass = n_loose = 0
+    for dx_mm, color in DX_COLOR.items():
+        th = sorted((r for r in theory if abs(r["dx"] * 1e3 - dx_mm) < 1e-3), key=lambda r: r["h"])
+        run = sorted((r for r in sel if abs(r["dx"] * 1e3 - dx_mm) < 1e-3), key=lambda r: r["h"])
+        ok_th = [r for r in th if r["misfit"] < MISFIT_MAX]
+        ok_run = [r for r in run if r["misfit"] < MISFIT_MAX]
+        loose = [r for r in run if MISFIT_MAX <= r["misfit"] < NW_MISFIT_FLOAT32]
+        n_pass, n_loose = n_pass + len(ok_run), n_loose + len(loose)
+        if th:
+            S = th[0]["S_modal"]
+            axes[0].plot(hs * 1e3, 100 * (S * e_t[:, 0] - 1), "--", color=color, lw=1.0, zorder=1)
+        for k, get in enumerate((lambda r: 100 * (r["E_ratio"] - 1), lambda r: r["zeta"])):
+            ax = axes[k]
+            if ok_th:
+                ax.plot([r["h"] * 1e3 for r in ok_th], [get(r) for r in ok_th], "o", ms=DX_SIZE[dx_mm] + 3, mfc="none",
+                        mec=color, mew=1.3, zorder=2)
+            if ok_run:
+                ax.plot([r["h"] * 1e3 for r in ok_run], [get(r) for r in ok_run], "o", ms=5, color=color, mec="white",
+                        mew=0.6, zorder=3, label=rf"$\Delta x$ = {dx_mm:g} mm" if k == 0 else None)
+            if loose:
+                ax.plot([r["h"] * 1e3 for r in loose], [get(r) for r in loose], "^", ms=6, color=color, mec="white",
+                        mew=0.6, zorder=3)
+            for r in ok_run + loose:
+                t = [q for q in ok_th if abs(q["h"] - r["h"]) < 1e-9]
+                if t:
+                    worst[k] = max(worst[k], abs(get(r) - get(t[0])) / (100 if k == 0 else 1))
+    axes[1].plot(hs * 1e3, e_t[:, 1], "--", color=INK, lw=1.0, zorder=1, label="backward Euler, no transfer")
+    axes[0].plot([], [], "--", color=INK, lw=1.0, label=r"$S(\Delta x)\,T(h)$, no transfer")
+    axes[0].plot([], [], "o", ms=12, mfc="none", mec=INK, mew=1.3, label="linearized step")
+    if n_loose:
+        axes[0].plot([], [], "^", ms=6, color=INK2, label=f"misfit 1e-6 to 1e-5 ({n_loose} runs)")
+    axes[1].axhline(0, color="#e4e3df", lw=1, zorder=0)
+    axes[0].set_ylabel(r"$E^\star / E - 1$ (%)")
+    axes[1].set_ylabel(r"$\zeta^\star$")
+    for ax in axes[:2]:
+        ax.set_xlabel(r"$h$ (ms)")
+        ax.set_xlim(0, 5.2)
+    axes[0].set_title("Newton 1.8.0, implicit MPM: the stiffness"
+                      + (f"\nruns within {pct(100 * worst[0])} of the linearized step" if worst[0] else ""), fontsize=11)
+    axes[1].set_title("the damping parameter"
+                      + (f"\nruns within {worst[1]:.0e} of the linearized step" if worst[1] else ""), fontsize=11)
+    axes[0].set_ylim(-0.5, 18)
+    axes[0].legend(frameon=False, fontsize=8.5, loc="upper left", ncol=2)
+    axes[1].legend(frameon=False, fontsize=8.5, loc="lower left")
+    # the transfer's damping, at the points the linearized step has E*, zeta*
+    pts = [(r["dx"], r["h"], r["zeta_numerical"] - r["zeta_lossless_transfer"]) for r in theory
+           if r["misfit"] < MISFIT_MAX]
+    ax = axes[2]
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    if pts:
+        dx, h, zt = (np.array(v) for v in zip(*pts))
+        x = dx**4 / h
+        good = zt > 0
+        A = np.stack([np.ones(good.sum()), np.log(dx[good]), np.log(h[good])], 1)
+        coef = np.linalg.lstsq(A, np.log(zt[good]), rcond=None)[0]
+        k4 = float(np.exp(np.mean(np.log(zt[good]) - np.log(x[good]))))   # zeta = k dx^4 / h
+        for dx_mm, color in DX_COLOR.items():
+            m = good & (np.abs(dx * 1e3 - dx_mm) < 1e-3)
+            ax.plot(x[m], zt[m], "o", ms=6, mfc="none", mec=color, mew=1.3, zorder=2)
+        xx = np.geomspace(x[good].min(), x[good].max(), 50)
+        ax.plot(xx, k4 * xx, "--", color=FIT_COLOR, lw=1.8, zorder=1,
+                label=f"${k4 / 10 ** np.floor(np.log10(k4)):.1f}\\times10^{{{int(np.floor(np.log10(k4)))}}}\\,\\Delta x^4 / h$ (s, m)"
+                      f"\nfit of $\\Delta x^a h^b$: $a$ = {coef[1]:.2f}, $b$ = {coef[2]:.2f}")
+        ax.legend(frameon=False, fontsize=8.5, loc="upper left")
+        print(f"transfer: k = {k4:.4g}, a = {coef[1]:.4f}, b = {coef[2]:.4f}, over {good.sum()} points; "
+              f"{zt.min():.3g} to {zt.max():.3g}")
+    ax.set_xlabel(r"$\Delta x^4 / h$ (m$^4$/s)")
+    ax.set_ylabel(r"$\zeta_\mathrm{transfer}$")
+    ax.set_title("the damping the transfer adds", fontsize=11)
+    nosol = next(r for r in theory if abs(r["dx"] - 0.01) < 1e-9 and abs(r["h"] - 2.5e-4) < 1e-9)
+    lines = [E_DEF, ZETA_DEF + r"  Newton's parameter is the Kelvin-Voigt time $d = 2\zeta^\star/\omega$ (s).",
+             r"$S(\Delta x)$: $E^\star / E$ as $h \to 0$ from the mixed stiffness's mode on the lumped masses; "
+             r"$T(h)$ and the dashed $\zeta^\star$: backward Euler's counterterms to second order in $h$.",
+             r"$\zeta_\mathrm{transfer}$: the mode's damping ratio at $E^\star$, $d = 0$, less the same step's with the "
+             r"grid's momentum carried whole.  Linearized step: one step linearized about rest, its mode read as the runs' are.",
+             f"Runs: misfit below 1e-6, as the other schemes ({n_pass}); triangles, 1e-6 to 1e-5, float32's noise.  "
+             f"Not shown: 10 mm at 0.25 ms (the linearized step's misfit {nosol['misfit']:.2g}, its $d$ below $-h$), "
+             r"and every $\Delta x$ at 5 ms, unstable ($d^\star < -h/2$: backward Euler amplifies every mode with "
+             r"$\omega^2 h (-2d^\star - h) > 4$)."]
+    fig.text(0.5, 0.01, wrap("\n".join(lines), 230), ha="center", fontsize=8.5, color=INK2)
+    fig.tight_layout(rect=(0, 0.06 + 0.028 * len(lines), 1, 1))
+    clear_legends(fig)
+    for e_ in ("png", "pdf"):
+        fig.savefig(c.RESULTS / f"fig_flow_nw_mpm.{e_}", dpi=200)
+    plt.close(fig)
+    print("wrote", c.RESULTS / "fig_flow_nw_mpm.png")
+
+
 def main():
     use_house_style()
     rows = json.loads((c.RESULTS / "flow.json").read_text())
     # Past the limit of the counterterm (backward Euler: h > 2 beta, 4.4 ms) no E*, zeta* gives the
     # continuum's mode, or the run is unstable; those points are left out.
+    newton_figure(rows)
+    if sys.argv[1:] == ["nw_mpm"]:          # Newton's figure alone
+        return
+    rows = [r for r in rows if r["arm"] != "nw_mpm"]
     left_out = [r for r in rows if not r["misfit"] < MISFIT_MAX]
     for r in left_out:
         print(f"left out: {r['arm']} dx {r['dx'] * 1e3:.2f} mm, h {r['h'] * 1e3:g} ms, misfit {r['misfit']:.1e}")
