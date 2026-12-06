@@ -176,8 +176,13 @@ def _strip_table():
 
 def strip_S(dx_mm):
     """The pilot's counterterm with lumped masses at any dx, interpolated between the meshes with a whole number of cells on the strip's 10 cm
-    (2.9 to 25 mm)."""
-    return float(np.interp(dx_mm, *_strip_table()))
+    (34 to 4 cells: 100/34 = 2.941... to 25 mm, both ends included).  Outside that range it raises: np.interp would return the end's
+    value."""
+    dx, S = _strip_table()
+    if not dx[0] <= dx_mm <= dx[-1]:
+        raise ValueError(f"dx = {float(dx_mm)!r} mm is outside the strip's table, 100/34 = {float(dx[0])!r} to "
+                         f"{float(dx[-1])!r} mm")
+    return float(np.interp(dx_mm, dx, S))
 
 
 def renormalized(n):

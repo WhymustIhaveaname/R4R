@@ -5,15 +5,17 @@
 1. 形状对: 布被提起和垂下时的弯曲.
 2. 和桌子, 台子的接触对: 布搭在上面, 不陷进去, 也不被弹开.
 
-布有两个离散化: 时间步长 $h$ 和网格尺寸 $\Delta x$. 每个有效参数都随 $h$ 和 $\Delta x$ 两者变化. 比较两个引擎: MuJoCo 4.0.0 (用 MJWarp 跑) 和 Genesis 1.5.0.
+布有两个离散化: 时间步长 $h$ 和网格尺寸 $\Delta x$. 每个有效参数都随 $h$ 和 $\Delta x$ 两者变化. 比较两个引擎: MuJoCo 4.0.0 和 Genesis 1.5.0. MuJoCo 的 run 有的用 MJWarp 4.0.0 (GPU, float32), 有的用 MuJoCo 本身 (CPU, float64), 见第 1 节方法表下面.
 
 三个数值实验. Pilot 给出理论, 另外两个各对应真实数据. 数值实验只和参考解比: 解析解, 或者细网格上的收敛解.
 
 | 数值实验 | 对应的真实数据 |
 |---|---|
 | **Pilot, 布条和挂着的布**: 布条夹住一端, 无重力, 自由振动, 由弯曲模态定 $D^\star$. 布的上边夹住, 有重力, 由摆动模态定 MuJoCo edge equality 的 `solref` 和空气阻力的 `inertiabox`. 视频 (运动放大): [`results/video_pilot.mp4`](results/video_pilot.mp4). | 无, 只和同一网格的线性理论及连续体比. |
-| **拿起**: 30×30 cm 的洗碗布平铺在无摩擦的桌上, 夹爪夹住一条边, 平着提起 10 cm, 一半的布离开桌面. 离开桌面的那段是 heavy elastica. 比抬起的布下面的面积, 参考是连续体的解. 视频: [`results/video_lift.mp4`](results/video_lift.mp4), 夹爪从桌面升到 10 cm, 每一帧是那个高度上的平衡. | **弯曲长度**: 纺织业的 cantilever 测试 (Peirce) 量的是同一种平衡; 棉布和毛巾布的弯曲刚度 (Szymańska 2025; Tania 2021; Krasteva 2015). |
-| **悬垂**: 同一块布放在直径 21 cm 的无摩擦圆台中央, 布的中心固定, 自然垂下. 比悬垂系数, 取多次摆放的平均. 视频: [`results/video_drape.mp4`](results/video_drape.mp4). | **悬垂**: Garcia-Camacho et al. 的方法, 同样的圆台; Household Cloth Object Set 三块抹布的悬垂比, Coltraro 四种布料的悬垂刚度. |
+| **拿起**: 30×30 cm 的洗碗布平铺在无摩擦的桌上, 夹爪夹住一条边, 平着提起 10 cm, 一半的布离开桌面. 离开桌面的那段是 heavy elastica. 比抬起的布下面的面积, 参考是连续体的解. 视频: [`results/video_lift.mp4`](results/video_lift.mp4), 夹爪从桌面升到 10 cm, 每一帧是那个高度上的平衡. | **弯曲长度**: 纺织业的 cantilever 测试 (Peirce) 量的是同一种平衡; 棉布和毛巾布的弯曲刚度 (Szymańska 2025; Tania 2021; Krasteva 2015). 还没有和实测比. |
+| **悬垂**: 同一块布放在直径 21 cm 的无摩擦圆台中央, 布的中心固定, 自然垂下. 比悬垂系数, 取多次摆放的平均. 视频: [`results/video_drape.mp4`](results/video_drape.mp4). | **悬垂**: Garcia-Camacho et al. 的方法, 同样的圆台; Household Cloth Object Set 三块抹布的悬垂比, Coltraro 四种布料的悬垂刚度. 还没有和实测比. |
+
+布的参数: 面密度 $\rho_A$ (pilot 0.15 kg/m², 抹布 0.2 kg/m²) 和弯曲刚度 $D$ = 5 µN·m 在平纹棉布的实测范围里; 面内刚度 $Y$ = 1000 N/m 和 pilot 的阻尼比 $\zeta$ = 0.05 是占位值, 没有出处 (`theory/common.py`). 材料各向同性, $\nu = 0$. 真实的布: $D$ 有纺织测试的 KES 和 cantilever 值, 也可以用同样的悬垂程序从悬垂比反推 (Coltraro 的四种布料, Household Cloth Object Set 的三块抹布), 反推前先确认所用网格上平均悬垂系数随刚度单调 (MuJoCo 的弹性膜在 1 cm 及更粗的网格上不单调, NOTES); $Y$ 可以从 Coltraro 给的伸长率 (0.5 kg 下) 反推; $\mu$ 有布对桌面, 对硅胶夹爪和布对布的实测. 出处和数值在 NOTES 的 External data.
 
 ## 1. 模拟方法
 
@@ -22,26 +24,27 @@
 | MJWarp flex, `discrete` | Saint Venant-Kirchhoff, 线性三角形 | quadratic cotangent bending (Wardetzky, Bergou), 带 Garg 对弯曲静止形状的修正 | backward Euler (线性化) | $\beta K$ | 每个顶点一个 inertia box 的流体力 | soft contact (`solref`, `solimp`); 平面对每个顶点一个, 其它几何体对每个三角形 | ✓ | ✓ | ✗ |
 | MJWarp flex, Euler | 同上 | 同上 | symplectic Euler | $\beta K$, 显式 | 同上 | 同上 | ✓ | ✓ | ✗ |
 | MJWarp flex, edge equality | 每条边一个长度等式约束 (soft, `solref`) | 同上 | backward Euler (线性化) | $\beta K$, 约束自带 `solref` 的阻尼 | 同上 | 同上 | ✓ | ✓ | ✗ |
-| MJWarp flex, `dof="trilinear"` | 算在背景格子 (`cellcount`) 的面上, 不在细网格上: 每个面是一个双线性四边形, corotated 的线性膜. 平的布成了一个扁盒子的皮, 上下两层面 | 相邻两个面在公共边中点的法向之差, 每层各算; 面自己的扭转另算 | 面的刚度 backward Euler (线性化, 共轭梯度), 面与面之间的弯曲显式 | $\beta K$, 只作用在面上; 弯曲没有阻尼 | 每个节点一个 inertia box | 细网格的顶点由节点插值, 再和几何体碰; 和一个平面最多 50 个接触; MJWarp 不支持插值 flex 的 self-collision | ✓ | ✗ | ✗ |
+| MJWarp flex, `dof="trilinear"` | 算在背景格子 (`cellcount`) 的面上, 不在细网格上: 每个面是一个双线性四边形, corotated 的线性膜. 平的布成了一个扁盒子的皮, 上下两层面 | 相邻两个面在公共边中点的法向之差, 每层各算; 面自己的扭转另算 | 面的刚度 backward Euler (线性化, conjugate gradient), 面与面之间的弯曲显式 | $\beta K$, 只作用在面上; 弯曲没有阻尼 | 每个节点一个 inertia box | 细网格的顶点由节点插值, 再和几何体碰; 和一个平面最多 50 个接触; MJWarp 不支持插值 flex 的 self-collision | ✓ | ✗ | ✗ |
 | Genesis FEM cloth, IPC coupler (libuipc) | StrainLimitingBaraffWitkinShell, 线性三角形 | discrete shell 的铰链能量 | backward Euler (Newton) | 没有参数, 只有 backward Euler 自带的 | 没有 | IPC 的 log barrier, 带摩擦; 刚体按 ABD 进入 | ✓ | ✓ | ✗ |
 
-网格都用交替对角线, 只有 pilot 里挂着的布用 `grid` (每个四边形沿同一条对角线切开); 精度和速度里的那块挂着的布用交替对角线. Genesis 的布条在 `grid` 和非结构网格上也测了, 都和各自网格的理论一致 (图注).
+MJWarp 的四种方法: Pilot 和精度速度在 MJWarp (float32) 上跑, 只有 Euler 和 trilinear 的布条在 MuJoCo (float64) 上跑 (2.2, 2.4); 拿起和悬垂在 CPU 上的 MuJoCo (float64) 上跑, 同一个模型; MJWarp 会合并接触, 在拼接圆台的那组对照中悬垂系数比 CPU 上的 MuJoCo 低约 3% (第 3 节).
+
+网格都用交替对角线, 只有 pilot 里挂着的布用 `grid` (每个四边形沿同一条对角线切开); 精度和速度里的那块挂着的布用交替对角线. Genesis 的布条在 `grid` 和非结构网格上也测了, 都和各自网格的理论一致 (NOTES).
 
 没用的:
 
 - MuJoCo 的 `ipc` flag: 布和固定在世界上的几何体 (比如桌子) 之间没有摩擦.
 - MuJoCo 的 `dof="quadratic"`: MJWarp 不支持.
-- Genesis 的 PBD cloth: 它不是 XPBD, 不保留拉格朗日乘子, compliance 不是刚度; 拉伸和弯曲的刚度由迭代次数, 松弛系数, $h$ 和 $\Delta x$ 决定 (见实验 4 的第 5 节和本实验的 NOTES). 和刚体的接触也没有摩擦.
-- Genesis 的其它求解器 (FEM 的四面体, MPM, PBD 的四面体, SPH) 都是体积或流体方法, 布只能做成一层 1 mm 厚的四面体或粒子. Genesis 专门给布的材料只有 PBD cloth 和上表的 FEM cloth.
-  - 一层线性四面体弯曲时会 shear locking, 偏硬: 1 mm 厚的布, 单元宽 1, 2, 5, 10 mm 时硬 4.4, 8.3, 35, 129 倍. 重整化能把弯曲调回来, 但杨氏模量同时管拉伸, 拉伸跟着变软同样的倍数, 布挂着会像橡皮筋一样伸长. MuJoCo 的三维 flex 也是这样.
-  - explicit 的步长要小于厚度除以波速, 约 10 µs.
-  - MPM 的格子要比布厚更小, 要 10⁸ 量级的格子.
+- Genesis 的 PBD cloth: 它不是 XPBD, 不保留 Lagrange multiplier, compliance 不是刚度; 拉伸和弯曲的刚度由迭代次数, 松弛系数, $h$ 和 $\Delta x$ 决定 (见实验 4 的第 5 节和本实验的 NOTES). 和刚体的接触也没有摩擦.
+- Genesis 的其它求解器 (四面体 FEM, MPM, PBD 的四面体, SPH) 只有体积材料, 没有薄壳单元, 也没有薄壳版本的 MPM (codimensional MPM 是有的: Jiang, Gast, Teran 2017; Guo 等 2018; Genesis 没实现). 布只能做成一层 1 mm 厚的四面体或粒子. Genesis 专门给布的材料只有 PBD cloth 和上表的 FEM cloth.
+  - 一层线性四面体弯曲时 shear locking: 单元宽时 $D/Y \approx 1.4\,w^2/12$, 只由单元宽度 $w$ 定, 调 Young's modulus 和厚度都改不了. 匹配这块布的 $D$ 和 $Y$ 时估算的单元宽度约 0.2 mm, 已经超出 $1.4\,(w/T)^2$ 这个近似的适用区间 (NOTES). MuJoCo 的三维 flex 也用四面体, 没有单独跑. explicit 的步长要小于厚度除以波速, 1 mm 厚时约 14 µs; Genesis 的 FEM 也有隐式求解器 (实验 4).
+  - MPM 的格子要能分辨布的厚度, Genesis 的稠密格子要 10⁸ 量级.
 
 **精度和速度 (挂着的布).**
 
 模型是 pilot 里上边夹住的那块布, 只有两个引擎都有的物理: 重力, 质量, 弯曲, 面内拉伸. 没有空气, 没有材料阻尼, 所以每种方法自带的数值阻尼都算进误差.
 GT 是这个模型最准的解: 连续体的布在自重张力下的面外模态 (Ritz), 精确叠加. 起步是敲一下, 摆动和扭转都有. 仿真 3 个摆动周期, 误差是物质点的面外位移和 GT 的相对 L2.
-各方法只重整化, 不拟合, 都在 NVIDIA L40S (AWS g6e) 上跑, 卡上一次只有一个 run. 步长从 20 ms 到 0.25 ms; Euler 取它稳定上限的 0.9, 0.5, 0.25 倍. MJWarp 的弹性膜, Euler 和 trilinear 用 CG, edge equality 用 Newton (弹性膜和 edge equality 各取快的那个; 另外两种没有约束).
+各方法只重整化, 不拟合: 弯曲刚度取同样 $\Delta x$ 的布条的 counterterm. 例外是沿 40 cm 只有 5, 8, 10 格的网格 ($\Delta x$ = 80, 50, 40 mm): 它们比布条最粗的网格 (25 mm, 10 cm 上 4 格) 还粗, 两个引擎都用 25 mm 布条的 counterterm, 不是这些网格自己的 (`runs/swing.py` 的 `strip_cells`). 都在 NVIDIA L40S (AWS g6e) 上跑, 卡上一次只有一个 run; MuJoCo 的方法用 MJWarp 跑, 布的中心在世界原点 (第 3 节). 步长从 20 ms 到 0.25 ms; Euler 取它稳定上限的 0.9, 0.5, 0.25 倍. MJWarp 的弹性膜, Euler 和 trilinear 用 CG, edge equality 用 Newton (弹性膜和 edge equality 各取快的那个; 另外两种没有约束).
 trilinear 是例外: MJWarp 算不对它, 也不能重整化 (2.4), 所以这条线没有重整化, 大多发散.
 
 <p align="center"><img src="results/fig_speed_accuracy.png" alt="精度和速度" width="900"></p>
@@ -50,12 +53,15 @@ L40S 和 RTX PRO 6000 跑得差不多快, 便宜三分之一, 性价比更高, �
 
 **结论.**
 
+- 和真实任务最近的三个场景: 抖动 (布挂在衣架上, 按 Coltraro 的轨迹抖), 擦拭 (手压着布在桌上来回擦; 折成四层的布用一张等效的薄片代替, 没有模拟层间滑移), 夹住一角提起 (NOTES 的 Plan). 在 Genesis 里, $h$ = 5 ms, 四档 $\Delta x$, 每档 $\kappa = D/2$ 和 $\kappa^\star$ 各一组: 抖动的底边 RMS 速度和最细网格的差在 1.4% 以内, 擦拭的拉力和 Coulomb 的差在 0.25% 以内 (两组之间差 0.002%), 角离开桌面时的载荷在 1 cm 网格上变 1.7% (NOTES 2026-11-30 的 findings; 脚本和 run 没有留下). 所以在 Genesis, $h$ = 5 ms 和所测的四档网格下, 若只关心这三个读数, 调弯曲刚度的收益很小. 1.7% 只是角离开桌面时的载荷, 不说明布的形状或夹持的滑移对网格不敏感. MuJoCo 里只有抖动做过这里引用的刚度对照 (CPU, 相等的顶点质量): $D$ 减半或加倍, 运动的变化在混沌本身的散布以下; 但 $h$ 有影响, 底边 RMS 速度在 2 ms 比 0.25 ms 低 11%, 5 ms 低 15%, 是 backward Euler 给摆动的数值阻尼 $\omega h/2$, Genesis 也有 (NOTES).
 - MuJoCo 的四种方法里推荐 `discrete`. Euler 网格一细就慢, edge equality 最慢; trilinear 接触有上限, 拿起和悬垂都做不了, MJWarp 也算不对它.
-- 台子是圆柱这类几何体时用 Genesis, 因为 MJWarp 的 flex 和圆柱的接触有错. 只有平面时, MJWarp 的 `discrete` 更快.
-- Pilot 实验 (布条, 挂着的布) 和拿起实验里, 重整化后的参数都和理论对上.
+- 挂着的布 (没有接触) 上, 误差 6% 以上 MJWarp 的 `discrete` 比 Genesis 便宜 (6% 时 3.2 对 5.6), 5% 时 Genesis 便宜 (11.1 对 13.4); 数是 wall time 除以模拟时间, L40S (NOTES). 有接触的场景 (拿起, 悬垂) 还没比过速度.
+- MJWarp 的 flex 和圆柱的接触有错; 圆台用 16 个长方体拼, 可以绕开 (第 3 节). MJWarp 还会合并 1 mm 以内的接触, 在拼接圆台的那组对照中悬垂系数比 CPU 上的 MuJoCo 低约 3% (第 3 节).
+- 用 MJWarp 时把场景原点放在布附近: float32 多出的阻尼随布离世界原点的距离变大 (第 3 节). 精度和速度的布在原点.
+- Pilot 实验 (布条, 挂着的布) 和拿起实验里, 重整化后的参数都和理论对上. 例外是 MJWarp 弹性膜的阻尼: float32 下多出阻尼, 偏离理论最多 8.6% (2.1, NOTES).
 - MuJoCo 的顶点质量也要重整化, 按面积分配.
 - 质量改对以后, MJWarp 的 `discrete` 和 Genesis 精度一样.
-- 剩下的误差来自扭转: 两个引擎的扭转都偏硬, 重整化去不掉.
+- 剩下的误差 (约 5%) 来自扭转: 两个引擎的扭转都偏硬, 一个标量的 $D^\star$ (Genesis 里 $\kappa^\star$) 去不掉. Genesis 这边, 外部审查用线性模型 (10×4 cm 的布条一端夹住, $\kappa$ 调到第一弯曲模态对上连续体, 看第一扭转模态) 发现大部分来自网格选型和铰链能量的边权: libuipc 的铰链能量每条边乘 $3L^2/(A_1+A_2)$, 对角线长 $\sqrt2\,\Delta x$; 交替网格上 $w = xy$ 这个扭转位移场只折对角线. 一个标量只能标定一个模态, 定不了横竖边和对角线两组边的权重. 交替对角线网格上, $\kappa$ 对上第一弯曲模态以后, 布条的扭转模态刚度是连续体的 2.3 倍; 对角线的 $\kappa$ 减半并重新标定后 1.35 倍 (NOTES; 两组数都复算过). 剩下的 1.35 倍从哪来待确认, 这些数也还没在引擎里确认. 这些倍数是 libuipc 的线性模型算的, MuJoCo 没算过, 不能套用.
 - 拿起实验在粗网格上要比布条更硬的弯曲刚度, 由同一网格的静力平衡算出.
 - 悬垂实验: 网格要比弯曲长度细.
 
@@ -65,13 +71,13 @@ L40S 和 RTX PRO 6000 跑得差不多快, 便宜三分之一, 性价比更高, �
 
 ### 2.1 MJWarp flex, `discrete`
 
-**Pilot.** 布条定 $D^\star = D\,S(\Delta x)\,T(h)$, $S$ 由同一网格的最低模态算出. 顶点质量相等时 $S - 1$ 随 $\Delta x$ 一阶变化; 改成按面积分配 (第 3 节) 以后, $S$ 正好是 Genesis 的 $3/S_D$ (2.5). $T(h) \approx 1$. 阻尼 $\zeta^\star = \zeta - \omega h/2 + \zeta(\omega h)^2/12$; run 偏离它, 是 float32 下膜多出的阻尼 (第 3 节), MuJoCo (float64) 上没有.
+**Pilot.** 布条定 $D^\star = D\,S(\Delta x)\,T(h)$, $S$ 由同一网格的最低模态算出. 顶点质量相等时 $S - 1$ 随 $\Delta x$ 一阶变化; 改成按面积分配 (第 3 节) 以后, $S$ 正好是 Genesis 的 $3/S_D$ (2.5). $T(h) \approx 1$. 阻尼 $\zeta^\star = \zeta - \omega h/2 + \zeta(\omega h)^2/12$. run 用 MJWarp (float32) 跑, 阻尼偏离这条理论, 是 float32 下膜多出的阻尼 (第 3 节), MuJoCo (float64) 上没有.
 
 **拿起.** 让抬起的布下面的面积等于连续体的 heavy elastica, 定 $D^\star$. 理论是同一网格上的静力平衡 (MuJoCo 的 cotangent bending, Saint Venant-Kirchhoff 膜, 桌面的 soft contact), 按整块布的宽度解 (相等的顶点质量让两条侧边偏重). run 用 MuJoCo (float64) 跑, 从挂着的形状开始 (从夹爪的高度落下会折在桌上), 和理论对上. 布的重量把夹爪下的弯拉得很急, 尺度 $\sqrt{D/\rho_A g Z}$ ≈ 5 mm; 粗网格描不出它, 所以 $D^\star$ 比布条的大. 最细的网格只有这个尺度的一半, 外推到 $\Delta x \to 0$ 还比布条的低, 要更细的网格才说得清.
 
-**悬垂.** 同一个 $D$ 下布有几种褶法, 所以和实测一样, 读多次随机摆放的平均悬垂系数. 它只随刚度的 1/3 次方变, 反推最优刚度会把别的误差放大三倍, 所以这张图不画最优参数, 而是比平均悬垂系数相对参考的误差: 每个网格上用布条的 $D^\star$ (重整化) 和用 $D$ (不重整化) 各跑一组摆放, 参考是最细的网格配它的 $D^\star$. 顶点质量按面积分配, 用 MuJoCo (float64) 跑 (MJWarp 跑不了, 第 3 节). 粗一些的网格上, 重整化大多把误差减小了, 但没有消掉: 布在圆台边缘一个弯曲长度 (1.4 cm) 之内转过 90°, 格子和它一样大, 褶法随网格变, 布条的 counterterm 管不了.
+**悬垂.** 同一个 $D$ 下布有几种褶法, 所以和实测一样, 读多次随机摆放的平均悬垂系数. 它只随刚度的 1/3 次方变, 反推最优刚度会把别的误差放大三倍, 所以这张图不画最优参数, 而是比平均悬垂系数相对参考的误差: 每个网格上用布条的 $D^\star$ (重整化) 和用 $D$ (不重整化) 各跑一组摆放, 参考是最细的网格配它的 $D^\star$. 顶点质量按面积分配, 用 MuJoCo (float64) 跑: MJWarp 的圆柱接触有错, 用长方体拼的圆台能绕开, 但 MJWarp 合并接触, 在那组对照中悬垂系数比 CPU 上的 MuJoCo 低约 3% (第 3 节). 粗一些的网格上, 重整化大多把误差减小了, 但没有消掉: 布在圆台边缘一个弯曲长度 (1.4 cm) 之内转过 90°, 格子和它一样大, 褶法随网格变, 布条的 counterterm 管不了.
 
-<p align="center"><img src="results/fig_flow_mjw_discrete.png" alt="MJWarp discrete, strip" width="46%"> <img src="results/fig_lift_mjw_discrete.png" alt="MJWarp discrete, lift" width="25%"> <img src="results/fig_drape_mj_discrete.png" alt="MuJoCo discrete, drape" width="25%"></p>
+<p align="center"><img src="results/fig_flow_mjw_discrete.png" alt="MJWarp discrete, strip" width="46%"> <img src="results/fig_lift_mjw_discrete.png" alt="MuJoCo discrete, lift" width="25%"> <img src="results/fig_drape_mj_discrete.png" alt="MuJoCo discrete, drape" width="25%"></p>
 
 ### 2.2 MJWarp flex, Euler
 
@@ -85,7 +91,7 @@ L40S 和 RTX PRO 6000 跑得差不多快, 便宜三分之一, 性价比更高, �
 
 ### 2.3 MJWarp flex, edge equality
 
-**Pilot.** 布条的 $D^\star$ 和阻尼同 2.1, 没有 float32 多出的阻尼. 挂着的布定另外两个参数, 都近似正比于 $\Delta x$, 而 MuJoCo 的默认值不随 $\Delta x$ 变:
+**Pilot.** 布条和挂着的布都用 MJWarp 跑. 布条的 $D^\star$ 和阻尼同 2.1, 没有 float32 多出的阻尼. 挂着的布定另外两个参数, 都近似正比于 $\Delta x$, 而 MuJoCo 的默认值不随 $\Delta x$ 变:
 
 - edge equality 的 `solref` 时间常数 $\tau^\star$: 让布在自重下伸长 1%. 理论是同一网格的静力解, 每条边是 MuJoCo 软约束的一根弹簧.
 - 空气阻力的 `inertiabox`: 让空气给摆动模态加 0.01 的阻尼比. 理论是 MuJoCo 的 inertia box 流体模型用在同一网格上.
@@ -96,7 +102,7 @@ L40S 和 RTX PRO 6000 跑得差不多快, 便宜三分之一, 性价比更高, �
 
 <p align="center"><img src="results/fig_flow_mjw_edge.png" alt="MJWarp edge equality, strip" width="46%"> <img src="results/fig_flow_mjw_solref.png" alt="MJWarp, solref" width="25%"> <img src="results/fig_flow_mjw_inertiabox.png" alt="MJWarp, inertiabox" width="25%"></p>
 
-<p align="center"><img src="results/fig_lift_mjw_edge.png" alt="MJWarp edge equality, lift" width="25%"> <img src="results/fig_drape_mj_edge.png" alt="MuJoCo edge equality, drape" width="25%"></p>
+<p align="center"><img src="results/fig_lift_mjw_edge.png" alt="MuJoCo edge equality, lift" width="25%"> <img src="results/fig_drape_mj_edge.png" alt="MuJoCo edge equality, drape" width="25%"></p>
 
 ### 2.4 MJWarp flex, `dof="trilinear"`
 
@@ -126,20 +132,21 @@ MuJoCo 4.0.0 把 2D flex 的 `dof="trilinear"` 算在背景格子的面上: 弹�
 
 ## 3. 引擎的坑
 
-- MJWarp (float32) 的 flex 带膜弹性时 (`elastic2d` 含 stretch), 阻尼比 MuJoCo (float64) 多, 多出的部分随 $Y$, $h$ 和布离世界原点的距离变大. 只开弯曲 (`elastic2d="bend"`) 时没有. 频率不受影响.
+- MJWarp (float32) 的 flex 带膜弹性时 (`elastic2d` 含 stretch), 阻尼比 MuJoCo (float64) 多, 多出的部分随 $Y$, $h$ 和布离世界原点的距离变大. 只开弯曲 (`elastic2d="bend"`) 时没有. 频率不受影响. 1 cm 网格的布条 (尖端振幅 10 µm), 10 ms, 不带材料阻尼: backward Euler 自带的阻尼比是 0.0082, 布条夹在原点时 MJWarp 读出 0.0099, 移到离原点 3 m 处读出 0.017, 约为 backward Euler 自带的两倍 (NOTES). 所以把场景原点放在布附近. 挂着的布 (弹性膜, 40 格, 4 ms) 在原点时, MJWarp 和 MuJoCo 运动的相对 L2 差是 $7\times10^{-5}$ (`results/swing/check_precision_40cells_0.json`).
 - MuJoCo 的 `discrete` 下, 关节阻尼 $c$ 会进入约束的有效质量 ($1/(m + hc)$), 让 edge equality 变硬. 读静止的形状前要去掉阻尼, 再等几秒.
 - `mj_setConst` 会把 `qpos` 重置成 `qpos0`. 改了阻尼或质量以后调它, 要在它之后再写回位置.
-- MuJoCo 的 `discrete` 在细的 flex 网格上 (2.5 mm 的布) effective-metric 的预条件解不收敛, 只打一个警告. 平衡态不受影响, 每一步的加速度会受影响.
+- MuJoCo 的 `discrete` 在细的 flex 网格上 (2.5 mm 的布) effective-metric 的 preconditioned solve 不收敛, 只打一个警告. 平衡态不受影响, 每一步的加速度会受影响.
 - MuJoCo 的 flexcomp 给每个顶点相同的质量, 边界上的顶点因此多背一倍, 没有材料参数能补. 要在编译以后把 `body_mass` 改成每个顶点周围三角形面积的三分之一.
-- MJWarp 的 flex 对圆柱 geom 会生成假接触: 三角形只有一个顶点在圆柱端面上方时, 它的边被算成从侧面穿进了圆柱, 法向水平. 平放在圆台上的布被弹起, 滑下去. 用长方体拼成圆台可以绕开.
-- MJWarp 会把一个 flex 和同一个 geom 之间相距 1 mm 以内的接触合并 (`_FLEX_CONTACT_DEDUP_TOLERANCE`), MuJoCo 不合并. soft contact 的刚度随行数增加, 所以 MJWarp 的接触更软. 把这个距离设成 0, 两者逐位相同.
+- MJWarp 的 flex 对圆柱 geom 会生成假接触: 三角形只有一个顶点在圆柱端面上方时, 它的边被算成从侧面穿进了圆柱, 法向水平. 平放在圆台上的布被弹起, 滑下去. 用 16 个长方体拼成圆台可以绕开.
+- MJWarp 会把一个 flex 和同一个 geom 之间相距 1 mm 以内的接触合并 (`_FLEX_CONTACT_DEDUP_TOLERANCE`), MuJoCo 不合并. soft contact 的刚度随行数增加, 所以 MJWarp 的接触更软: 在拼接圆台的那组对照中, 悬垂系数比 CPU 上的 MuJoCo 低约 3%; 这不是每个网格和每种方法都一样的固定偏差. 把这个距离设成 0, 2.5 cm 网格上两者逐位相同, 1 cm 网格上差 1% 以内.
 - MJWarp 默认的 Newton 求解器在细网格上报 CUDA 的 shared memory 错误 (稀疏 Cholesky), 模型里没有约束时也一样. 要换成 CG.
 - MuJoCo 的 Euler 配 flex 的材料阻尼会发散: 布条带 pilot 的阻尼 ($\zeta$ = 0.05), 在一半稳定上限处就发散. Euler 的 run 都不带材料阻尼.
 - Euler 没有数值阻尼, 靠关节阻尼静下来比 `discrete` 慢. 悬垂头 32 个 run 里有 3 个到 60 秒还没满足静止的判据 (悬垂系数 3 秒内仍变 1 到 2×10⁻⁴), 所以 Euler 的悬垂最晚在 20 秒后的第一次读数 (20 或 20.5 秒) 停下 (`discrete` 最慢的 run 是 19.5 秒); 这时 160 个 run 里有 73 个还没满足静止的判据. 拿起在 2.5 mm 网格上 6 秒静不下来.
-- MuJoCo 和 MJWarp 的 `discrete` 用共轭梯度解 $M + K$, 最多迭代 `iterations` 次 (默认 100). 在 `dof="trilinear"` 的 flex 上 100 次不够, 只打一个警告, 算出的加速度偏小, 模态变慢: 1 cm 网格的布条在 1 ms 的步长下, 频率只有该有的 0.61 倍. 要把 `iterations` 调大.
+- MuJoCo 和 MJWarp 的 `discrete` 用 conjugate gradient 解 $M + K$, 最多迭代 `iterations` 次 (默认 100). 在 `dof="trilinear"` 的 flex 上 100 次不够, 只打一个警告, 算出的加速度偏小, 模态变慢: 1 cm 网格的布条在 1 ms 的步长下, 频率只有该有的 0.61 倍. 要把 `iterations` 调大.
 - `dof="trilinear"` 的 2D flex 不是由格子插值的一张布, 而是格子表面的皮 (2.4): 平的布编译不过; 垫起以后是两层; 结果随垫起的高度变; 和任何一个几何体最多 50 个接触; MJWarp 算不对它.
 - Warp 的 graph capture 只记录, 不执行: 录制的那一段不能算作已经走过的步.
 - Genesis 的 `FEM.Cloth` 在 libuipc 里是 StrainLimitingBaraffWitkinShell, 不是 docstring 说的 NeoHookeanShell. `thickness` 是半厚度. 要得到布的面内刚度 $Y$, 得直接在 libuipc 的几何体上设 $\lambda = Y/2$, $\mu = Y/4$.
+- StrainLimitingBaraffWitkinShell 的拉伸能量还有一项立方项, 每个方向 $\eta\,\max(|F_a| - 1, 0)^3$, $\eta$ = 100 是 libuipc 的默认值, Genesis 不暴露. 所以 $Y$ 只是小应变的刚度: 切线刚度是 $Y(1 + 3\eta\varepsilon)$, 应变 1% 时是 $Y$ 的 4 倍. 按 pilot 里那块静止挂布的顶边估算 (应变 $\rho_A g L/Y \approx 5.9\times10^{-4}$), 切线刚度约 1.18 $Y$; 拿起, 悬垂和运动中各处的最大应变没有记录.
 - Genesis 的 Newton 和 PCG 默认容差会多出很大的阻尼, 远超 backward Euler 自带的. 要用 `velocity_tol` 1e-6 m/s 和 PCG 1e-8.
 - Genesis 默认的接触距离 $\hat d$ = 1 cm, 比布还厚, 夹爪夹不住布. 要设成 1 mm.
 - 默认的 $\epsilon_v$ = 1 cm/s: 低于这个速度, 摩擦是粘性的, 夹住的布会慢慢滑出. 要设成 0.1 mm/s.
