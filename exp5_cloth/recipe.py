@@ -71,8 +71,9 @@ def bending(engine, task, dx, mesh="alternating", *, masses=None, stretch=None, 
                      plots/plot_mjw.lift_fits); between the meshes a monotone cubic.
             "drape": the rag on the 21 cm disc, at rest: the strip's counterterm as the drape's runs took it
                      (runs/run_genesis.py RENORMALIZED, RENORMALIZED_BETA; runs/mj_drape.renormalized), between the
-                     meshes by the same rule.  It does not remove the drape's own mesh error (README.zh.md, 2.1 to
-                     2.5).
+                     meshes by the same rule; Genesis from 2.5 mm (the strip's finest mesh, same rule; the real
+                     cloths' finer drape, README 5), MuJoCo from 6 mm.  It does not remove the drape's own mesh error
+                     (README.zh.md, 2.1 to 2.5).
     mesh    "alternating" (every task), "grid" or "unstructured" (Genesis's strip, one kappa).
     masses  MuJoCo's vertex masses, "lumped" (a third of each triangle's mass to its vertices, mujoco_cloth's) or
             "equal" (flexcomp's): the strip both, the hanging sheet and the drape lumped, the lift equal (the
@@ -177,7 +178,11 @@ def _nodes_cached(engine, task, mesh, masses, stretch, edges):
     if engine == "genesis":
         from runs import run_genesis
         table = run_genesis.RENORMALIZED if edges == "uniform" else run_genesis.RENORMALIZED_BETA
-        return {1e3 * C.RAG_SIDE / n: k for n, k in table.items()}
+        out = {1e3 * C.RAG_SIDE / n: k for n, k in table.items()}
+        # down to the strip's finest calibrated mesh, by the same rule (the quadratic is fitted to the strip's theory
+        # from 1.25 to 20 mm and is within 2e-4 of it at 2.5 and 3 mm): the real cloths' mesh check, README 5
+        out[GENESIS_DRAPE_FINEST] = round(genesis_drape_counterterm(GENESIS_DRAPE_FINEST, edges), 4)
+        return out
     from runs import mj_drape
     return {1e3 * C.RAG_SIDE / n: mj_drape.renormalized(n) for n in mj_drape.MESHES}
 
@@ -194,6 +199,9 @@ def _between(engine, task, mesh, masses, stretch, edges, nodes):
     if engine == "genesis":
         return lambda dx_mm: round(genesis_drape_counterterm(dx_mm, edges), 4)
     return lambda dx_mm: round(strip_S(dx_mm), 4)
+
+
+GENESIS_DRAPE_FINEST = 2.5          # mm: Genesis's drape by the strip's rule down to the strip's finest mesh
 
 
 @functools.lru_cache(None)
@@ -248,8 +256,17 @@ GENESIS_TOL = dict(newton_tolerance=1e-6, newton_semi_implicit_enable=False, lin
 
 def genesis_init(allow_mps=False):
     """gs.init on the GPU in float64, and the coupler's hook (engines/genesis_ipc_cloth.py).  Raises if CUDA MPS runs:
-    there one libuipc client's launch failure kills every client on the GPU."""
-    if not allow_mps and subprocess.run(["pgrep", "-f", "nvidia-cuda-mps"], capture_output=True).returncode == 0:
+    there one libuipc client's launch failure kills every client on the GPU.  MPS's daemons, nvidia-cuda-mps-control and
+    -server, both have the process name nvidia-cuda-mps (the kernel keeps 15 characters), which `pgrep -x` matches
+    exactly.  The check was `pgrep -f`, on whole command lines: on five fresh AWS g6e instances the first two runs of
+    each, started together, found a match about 200 s in with no MPS running (2026-12-08), most likely some process
+    whose arguments held the string for a moment.  It still raises only if the match is there at three looks two
+    seconds apart."""
+    import time
+
+    def mps():
+        return subprocess.run(["pgrep", "-x", "nvidia-cuda-mps"], capture_output=True).returncode == 0
+    if not allow_mps and mps() and not any(time.sleep(2) or not mps() for _ in range(2)):
         raise RuntimeError("CUDA MPS is running: libuipc's clients die together under it (README.zh.md, section 3); "
                            "stop it, or pass allow_mps=True")
     from engines import genesis_ipc_cloth as G
@@ -274,7 +291,7 @@ def genesis_start(half_thickness, d_hat=D_HAT):
 
 def genesis_cloth(scene, pts, tris, *, D, Y, rho_a, half_thickness, kappa=None, task="strip", dx=None,
                   mesh="alternating", edges="beta", friction=1.0, self_collision=False, fixed=None, position=None,
-                  velocity=None):
+                  velocity=None, shear=None):
     """Add a cloth to a Genesis scene (an IPC coupler, before scene.build()) and set in libuipc what Genesis's FEM.Cloth
     gets wrong.  Returns the entity.
 
@@ -285,6 +302,9 @@ def genesis_cloth(scene, pts, tris, *, D, Y, rho_a, half_thickness, kappa=None, 
     edges: "beta" writes kappa / (1 + beta_e) on each edge (genesis_ipc_linear.hinge_kappa: kappa / 2 on the diagonals
            of the alternating mesh, where the twist then is no longer twice too stiff), "uniform" Genesis's one value.
     fixed (N,) bool, position (N, 3), velocity (N, 3): libuipc's own, which Genesis does not pass.
+    shear: the in-plane shear stiffness G (N/m, shear stress resultant over the engineering shear strain); None is
+           the isotropic membrane's Y/2 (nu = 0), the one every run of the experiment used.  A woven cloth's is far
+           lower (README.zh.md, "真实布料"); libuipc's mu is G/2.  The bending's calibration does not involve it.
     self_collision: off by default, as in every run here.
     With scene.build(n_envs=...) every environment's copy of the cloth gets the same.
 
@@ -327,7 +347,7 @@ def genesis_cloth(scene, pts, tris, *, D, Y, rho_a, half_thickness, kappa=None, 
             x = geo.positions().view().reshape(-1, 3)
             assert x.shape == pts.shape and np.abs(x - pts).max() < 1e-12, "Genesis reordered the mesh"
             view(geo.triangles().find("lambda"))[:] = Y / 2
-            view(geo.triangles().find("mu"))[:] = Y / 4
+            view(geo.triangles().find("mu"))[:] = (Y / 2 if shear is None else shear) / 2
             view(geo.meta().find(builtin.self_collision))[:] = int(self_collision)
             if edges != "uniform":
                 G.write_edge_kappa(geo, pts, tris, kappa, edges)
@@ -641,8 +661,8 @@ TABLE_ROWS = (("mujoco", "strip", dict(masses="lumped"), "布条", "质量按面
               ("genesis", "hang", dict(edges="uniform"), "挂着的布", "每条边一样"),
               ("genesis", "lift", dict(edges="beta"), "拿起", "按边"),
               ("genesis", "lift", dict(edges="uniform"), "拿起", "每条边一样"),
-              ("genesis", "drape", dict(edges="beta"), "悬垂", "按边, 5 到 15 mm"),
-              ("genesis", "drape", dict(edges="uniform"), "悬垂", "每条边一样, 5 到 15 mm"))
+              ("genesis", "drape", dict(edges="beta"), "悬垂", "按边, 2.5 到 15 mm"),
+              ("genesis", "drape", dict(edges="uniform"), "悬垂", "每条边一样, 2.5 到 15 mm"))
 
 
 def table():

@@ -1,0 +1,28 @@
+{
+ "engine": "mujoco",
+ "geom": "hcos_napkin",
+ "c": 0.014,
+ "seed": 2,
+ "dx": 0.00625,
+ "cells": [
+  80,
+  80
+ ],
+ "cell_sides": [
+  0.00625,
+  0.00625
+ ],
+ "rho_a": 0.2,
+ "Y": 1000.0,
+ "mu": 0.0,
+ "shear": null,
+ "D": 5.383728000000001e-06,
+ "init": "flat rest, placement in the start",
+ "drape": 0.16160137291262924,
+ "folds": 8,
+ "drift": 2.0913015956330883e-05,
+ "t": 18.5,
+ "wall": 4504.694787740707,
+ "D_ratio": 1.3699,
+ "min_z": 0.09698254372217721
+}
