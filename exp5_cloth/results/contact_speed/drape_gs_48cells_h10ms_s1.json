@@ -1,0 +1,29 @@
+{
+ "scene": "drape",
+ "method": "gs",
+ "cells": 48,
+ "k": 1,
+ "seed": 1,
+ "dx": 0.0062499999999999995,
+ "kappa_ratio": 0.4566320059876899,
+ "n_vert": 2401,
+ "precision": "float64 (Genesis)",
+ "tolerances": {
+  "newton_tolerance": 1e-06,
+  "newton_semi_implicit_enable": false,
+  "linear_system_tolerance": 1e-08
+ },
+ "d_hat": 0.001,
+ "eps_v": 0.0001,
+ "h_s": 0.01,
+ "wall_s": 55.122749540998484,
+ "sim_s": 0.5,
+ "cut": true,
+ "seconds_total": 73.32514977455139,
+ "started_unix": 1796611928.236478,
+ "pid": 20614,
+ "node": "ip-172-31-8-29",
+ "load_1min": 1.0,
+ "gpu": "NVIDIA L40S",
+ "gpu_others": 0
+}

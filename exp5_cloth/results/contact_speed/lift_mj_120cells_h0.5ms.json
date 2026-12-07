@@ -1,0 +1,9 @@
+{
+ "scene": "lift",
+ "method": "mj",
+ "cells": 120,
+ "k": 5,
+ "seed": 0,
+ "cut": true,
+ "skipped": "lift_mj_90cells_h0.5ms.json"
+}

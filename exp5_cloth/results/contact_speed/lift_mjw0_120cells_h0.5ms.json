@@ -1,0 +1,8 @@
+{
+ "scene": "lift",
+ "method": "mjw0",
+ "cells": 120,
+ "k": 5,
+ "seed": 0,
+ "failed": "killed by the kernel's out-of-memory killer (30.8 GB resident of the g6e.xlarge's 32) while the first task of 120 cells set up, twice in the first runs (room for six contacts a triangle, then for one a vertex) and again in the rerun of 2026-12-07 (dmesg); the other tasks of the process never ran"
+}

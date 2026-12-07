@@ -1,0 +1,32 @@
+{
+ "why": "the grid's first Genesis lifts ran while the instance's disk was still being read in from its snapshot (a cat of the venv); the same runs again at the end, alone",
+ "runs": [
+  {
+   "run": "lift_gs_24cells_h10ms",
+   "speed_first": 0.5879439227993786,
+   "speed_rerun": 0.5881624583181249,
+   "started_first_unix": 1796589746.3198476,
+   "started_rerun_unix": 1796612424.23099,
+   "area_mean_first": 0.7145513742825622,
+   "area_mean_rerun": 0.7145513743601616
+  },
+  {
+   "run": "lift_gs_24cells_h20ms",
+   "speed_first": 0.8023719147969672,
+   "speed_rerun": 0.8071020455755541,
+   "started_first_unix": 1796589633.7745817,
+   "started_rerun_unix": 1796612397.6255517,
+   "area_mean_first": 0.7045361534306421,
+   "area_mean_rerun": 0.7045361534313243
+  },
+  {
+   "run": "lift_gs_30cells_h20ms",
+   "speed_first": 0.5442997194606005,
+   "speed_rerun": 0.5444282827984858,
+   "started_first_unix": 1796589941.4116292,
+   "started_rerun_unix": 1796612453.8166358,
+   "area_mean_first": 0.7025859027715005,
+   "area_mean_rerun": 0.7025859027708761
+  }
+ ]
+}

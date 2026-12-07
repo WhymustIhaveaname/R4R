@@ -1,0 +1,44 @@
+[
+ {
+  "engine": "mj",
+  "seed": 4,
+  "repeat": 0,
+  "drape": 0.37454777643728787,
+  "final_positions_sum": 174.276771179543
+ },
+ {
+  "engine": "mj",
+  "seed": 4,
+  "repeat": 1,
+  "drape": 0.37454777643728787,
+  "final_positions_sum": 174.276771179543
+ },
+ {
+  "engine": "mjw",
+  "seed": 4,
+  "repeat": 0,
+  "drape": 0.3754632065398369,
+  "final_positions_sum": 174.3976025450802
+ },
+ {
+  "engine": "mjw",
+  "seed": 4,
+  "repeat": 1,
+  "drape": 0.3840813857205168,
+  "final_positions_sum": 174.6300211877549
+ },
+ {
+  "engine": "mjw0",
+  "seed": 4,
+  "repeat": 0,
+  "drape": 0.4024076395627141,
+  "final_positions_sum": 174.96535523308842
+ },
+ {
+  "engine": "mjw0",
+  "seed": 4,
+  "repeat": 1,
+  "drape": 0.41217277466560115,
+  "final_positions_sum": 175.21249992964704
+ }
+]

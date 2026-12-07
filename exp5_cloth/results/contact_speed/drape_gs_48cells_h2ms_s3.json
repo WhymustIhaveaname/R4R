@@ -1,0 +1,9 @@
+{
+ "scene": "drape",
+ "method": "gs",
+ "cells": 48,
+ "k": 3,
+ "seed": 3,
+ "cut": true,
+ "skipped": "drape_gs_48cells_h2ms_s1.json"
+}
