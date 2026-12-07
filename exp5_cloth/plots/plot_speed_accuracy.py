@@ -6,8 +6,9 @@ GT (swing.error).  Every run is drawn, faint; a method's line is its Pareto fron
 smallest error of its runs at that wall time or less, runs above TOP left out.  A marker's size is the run's cell, dx = 40 cm /
 cells, its diameter linear in log dx.  A run above TOP is drawn on the top edge.  Runs cut (slower than
 1/100 of real time) or failed are not drawn.  MuJoCo's methods with their masses lumped by area.  MJWarp's
-trilinear has no D* (README 2.4), so its runs are not renormalized, as its label says.  A method with no run
-to draw is named in the caption instead.
+trilinear has no D* (README 2.4), so its runs are not renormalized, as its label says.  Genesis twice: kappa the
+same on every edge, and by edge (the diagonals half the axis edges', its front dashed).  A method with no run to draw
+is named in the caption instead.
 
   python plots/plot_speed_accuracy.py
 """
@@ -38,7 +39,9 @@ METHODS = {   # name: (label, engine, marker, steps), the README's five methods 
     "mjw_edge_lumped": ("MJWarp flex, edge equality", "mujoco", "v", GRID),
     "mjw_trilinear_lumped": ("MJWarp flex, trilinear, not renormalized", "mujoco", "^", GRID),
     "gs_ipc": ("Genesis FEM cloth, IPC", "genesis", "D", GRID),
+    "gs_ipc_beta": (r"Genesis FEM cloth, IPC, $\kappa$ by edge", "genesis", "d", GRID),   # the diagonals half the axis edges'
 }
+DASHED = {"gs_ipc_beta"}          # its front dashed: the same engine as gs_ipc
 TOP = 100.0   # %, the y axis's top
 LENGTH = 1e3 * hang.L   # mm
 
@@ -97,7 +100,7 @@ def main():
         kept = [pt for pt in pts if pt[1] <= TOP]          # a run above TOP is on no front
         if kept:
             fx, fy, fdx = np.array(front(kept)).T
-            ax.plot(fx, fy, "-", color=colour, lw=2, zorder=3)
+            ax.plot(fx, fy, "--" if name in DASHED else "-", color=colour, lw=2, zorder=3)
             ax.scatter(fx, fy, s=size(fdx), marker=marker, color=colour, edgecolors="white", linewidths=1.0, zorder=4)
         # an MJWarp method's solver, the faster of its two (swing.SOLVER)
         solver = {r["solver"] for r in rows if r["method"] == name and r.get("solver")}
@@ -105,7 +108,8 @@ def main():
         if "limit" in steps:                             # the steps scale with the mesh: their range, as experiment 4's
             h = [1e3 * r["h_s"] for r in tried if r["method"] == name and r.get("h_s")]
             steps += f": {max(h):.2g}\N{EN DASH}{min(h):.2g} ms"
-        handles.append(Line2D([], [], ls="none", marker=marker, ms=8, color=colour, mec="white", mfc=colour, mew=1.0,
+        handles.append(Line2D([], [], ls="--" if name in DASHED else "none", lw=1.5, marker=marker, ms=8, color=colour,
+                              mec="white", mfc=colour, mew=1.0,
                               label=f"{label}\n{steps}" + "".join(f"; {x}" for x in solver)))
     plain = FuncFormatter(lambda v, _: f"{v:g}")
     for axis in (ax.xaxis, ax.yaxis):

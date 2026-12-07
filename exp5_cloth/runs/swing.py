@@ -23,6 +23,8 @@ truth, GT), and the error is each simulator's against it.
           sqrt(sum |u - u_GT|^2 / sum |u_GT|^2) over the points and the reads.
 
   python runs/swing.py --gt                  # the GT, and its convergence in GT_CELLS
+  python runs/swing.py --modes               # Genesis's sheet as a linear model, one kappa and by edge: its modes
+                                             # against the GT's, results/swing/check_modes.json
   python runs/swing.py --count               # the number of tasks
   python runs/swing.py --task K [K ...]      # tasks by index, in turn, into results/swing
   python runs/swing.py --point METHOD N K    # one task; METHOD mj_membrane or mj_edge: MuJoCo (float64) on the CPU
@@ -181,7 +183,8 @@ def gt_check():
 # recorded as failed.  Every row has the GPU's name, the other processes computing on it (gpu_others)
 # and the machine's load.
 
-METHODS = ("mjw_membrane_lumped", "mjw_euler_lumped", "mjw_edge_lumped", "mjw_trilinear_lumped", "gs_ipc")   # the README's five
+METHODS = ("mjw_membrane_lumped", "mjw_euler_lumped", "mjw_edge_lumped", "mjw_trilinear_lumped", "gs_ipc",   # the README's five
+           "gs_ipc_beta")      # and Genesis with kappa by edge: the diagonals half the axis edges' (genesis_ipc_linear.hinge_kappa)
 SOLVER = {"membrane": "CG", "euler": "CG", "edge": "Newton", "trilinear": "CG"}   # MJWarp's: each by the faster of
 # the two (solver_check); Euler and the lattice have no constraint, and Newton fails on fine meshes
 CELLS = (5, 8, 10, 16, 20, 32, 40, 64, 80)        # along L: dx = 80 to 5 mm
@@ -236,16 +239,13 @@ def cloth(pts, tris, held, lumped, **kw):
     vertex masses or, `lumped`, every free vertex's mass a third of its triangles' (rho_A area / 3 from each:
     the held vertices' share is on the world).  mj_setConst then rebuilds what MuJoCo derives from the masses:
     the dofs' masses and inverse weights and the edge rows' (the mean inverse mass of an edge's two ends)."""
-    import mujoco
-    from theory import genesis_ipc_linear as GL
+    import recipe
     from engines import mjcloth
     m = mjcloth.build(pts, tris, rho_a=C.RHO_A, nu=C.NU, pins=np.flatnonzero(held), **kw)
     if lumped and kw.get("lattice"):                 # by the lattice's own cells, half on each layer
         mjcloth.lump_lattice(m, pts, *kw["lattice"], C.RHO_A)
     elif lumped:
-        body = m.flex_vertbodyid[m.flex_vertadr[0]:m.flex_vertadr[0] + m.flex_vertnum[0]]
-        m.body_mass[body[~held]] = GL.vertex_masses(pts, tris, C.RHO_A)[~held]
-        mujoco.mj_setConst(m, mujoco.MjData(m))
+        recipe.lump_masses(m, pts, tris, C.RHO_A, held)
     return m
 
 
@@ -377,7 +377,8 @@ def mujoco_run(method, n, k, gt, solver=None):
     else:
         h = HS[k]
         if stretch == "edge":
-            # the stiffest `discrete` allows is 2 h: below it, refsafe raises the time constant to that
+            # not under 2 h: this script's floor (MuJoCo takes the time constant as given: at h = 2 ms the rows'
+            # stiffness goes as 1 / tau^2 from 1 to 4 ms, results/checks/recipe.json edge_rows)
             row["tau_physical_s"] = edge_tau(n, bool(lumped))
             row["tau_s"] = max(row["tau_physical_s"], 2 * h)
             kw |= dict(elastic2d="bend", edge_equality=True, edge_solref=(row["tau_s"], 1.0))
@@ -488,10 +489,11 @@ def mujoco_run(method, n, k, gt, solver=None):
     return row | {"wall_s": wall, "sim_s": sim_s, "cut": cut}, t, u
 
 
-def ipc_run(n, k, gt):
+def ipc_run(n, k, gt, edges="uniform"):
     """(row, t, u) of one point of Genesis's FEM cloth through libuipc (genesis_ipc_cloth: float64, the pilot's
     tolerances G.TOL, stretch and shear both physical).  It settles as genesis_ipc_hang does, by backward Euler
-    at a step of 1 s; libuipc then builds the sheet at the settled positions with the start's velocity."""
+    at a step of 1 s; libuipc then builds the sheet at the settled positions with the start's velocity.  edges:
+    kappa by edge ("beta": the strip's counterterm for that rule on the axis edges, half of it on the diagonals)."""
     import torch
     from engines import genesis_ipc_cloth as G
     from runs import genesis_ipc_hang as GH
@@ -500,14 +502,14 @@ def ipc_run(n, k, gt):
     h = HS[k]
     pts, tris, held, Wp = sheet(n)
     assert np.array_equal(GH.mesh("alternating", n)[0], pts)
-    ratio = (strip.omega_continuum() / GS.predicted("alternating", strip_cells(n), h)["omega_s"]) ** 2    # 1 / S_D
+    ratio = (strip.omega_continuum() / GS.predicted("alternating", strip_cells(n), h, edges=edges)["omega_s"]) ** 2  # 1 / S_D
     pos, _, info = GH.settle("alternating", n)
     pos = pos.copy()
     pos[:, 2] = 0.0
     vel = np.zeros_like(pts)
     vel[~held, 2] = gt.start(pts[~held, :2])
     mat = G.material(C.D0 * ratio, C.Y0, C.RHO_A, membrane="exact")
-    scene, ent, _ = G.build(pts, tris, h, mat, held, velocity=vel, position=pos, gravity=(0, -C.G, 0))
+    scene, ent, _ = G.build(pts, tris, h, mat, held, velocity=vel, position=pos, gravity=(0, -C.G, 0), edges=edges)
     try:
         z = lambda: ent.get_verts_pos().reshape(-1, 3)[:, 2]     # noqa: E731
         W_t = torch.as_tensor(Wp.toarray(), dtype=torch.float64, device=z().device)
@@ -518,9 +520,52 @@ def ipc_run(n, k, gt):
     finally:
         G.release(scene)
     bottom = pts[:, 1] <= 1e-12
-    row = {"h_s": h, "kappa_ratio": ratio, "n_nodes": int((~held).sum()), "precision": "float64 (Genesis)",
+    row = {"h_s": h, "kappa_ratio": ratio, "edges": edges, "n_nodes": int((~held).sum()), "precision": "float64 (Genesis)",
            "stretch": float((pts[bottom, 1] - pos[bottom, 1]).mean() / L), "settle": info, "tolerances": G.TOL}
     return row | {"wall_s": wall, "sim_s": sim_s, "cut": cut}, t, u
+
+
+def ipc_modes(n, edges, gt):
+    """Genesis's hanging sheet as a linear model (no run): libuipc's hinge bending at the strip's kappa* (by edge with
+    edges "beta"), the weight's tension N = rho_A g s / (1 + N / Y) as the GT's (per triangle, at its centroid), the
+    masses lumped by area.  Each GT mode below F_START paired with the mesh mode nearest it in shape (the GT's at the
+    vertices, in the masses): their frequencies, f_mesh / f_GT - 1."""
+    from engines import strip
+    from runs import genesis_ipc_strip as GS
+    from theory import genesis_ipc_linear as GL
+    pts, tris, held, _ = sheet(n)
+    ratio = (strip.omega_continuum() / GS.predicted("alternating", strip_cells(n), 1e-3, edges=edges)["omega_s"]) ** 2
+    K = GL.bending_hessian(pts, tris, ratio * C.D0 / 2, edges=edges)
+    p = pts[tris][:, :, :2]
+    Dm = np.stack([p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]], 2)
+    grad = np.einsum("tij,jk->tki", np.linalg.inv(Dm).transpose(0, 2, 1), np.array([[-1, 1, 0], [-1, 0, 1]]))  # (T, 3, 2)
+    area = 0.5 * np.abs(np.linalg.det(Dm))
+    N = C.RHO_A * C.G * p[:, :, 1].mean(1)
+    Kt = (area * N / (1 + N / C.Y0))[:, None, None] * grad[:, :, 1, None] * grad[:, None, :, 1]
+    np.add.at(K, (tris[:, :, None], tris[:, None, :]), Kt)
+    m = GL.vertex_masses(pts, tris, C.RHO_A)
+    f = np.flatnonzero(~held)
+    w2, V = eigh(K[np.ix_(f, f)], np.diag(m[f]))
+    fm = np.sqrt(np.clip(w2, 0, None)) / (2 * np.pi)
+    G = gt.at(pts[f, :2])
+    overlap = np.abs(G.T @ (m[f, None] * V[:, :3 * len(gt.f)]))
+    overlap /= np.sqrt(np.sum(m[f, None] * G**2, 0))[:, None] * np.sqrt(np.sum(m[f, None] * V[:, :3 * len(gt.f)]**2, 0))[None]
+    pick = overlap.argmax(1)
+    return dict(cells=n, edges=edges, kappa_ratio=ratio, f_gt=gt.f.tolist(), f_mesh=fm[pick].tolist(),
+                rel=(fm[pick] / gt.f - 1).tolist(), overlap=overlap.max(1).tolist(), parity=gt.parity.tolist())
+
+
+def modes_check():
+    """ipc_modes on 5 to 80 cells, one kappa and by edge: results/swing/check_modes.json."""
+    gt = GroundTruth()
+    out = {}
+    for n in CELLS:
+        for edges in ("uniform", "beta"):
+            r = ipc_modes(n, edges, gt)
+            out[f"{n} cells {edges}"] = r
+            print(f"{n:3d} cells {edges:8s}: " + "  ".join(f"{100 * x:+.2f}%" for x in r["rel"]), flush=True)
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "check_modes.json").write_text(json.dumps(out, indent=1))
 
 
 _SETTLED = {}           # (cells, lumped, gap, D*/D, the settle's step) -> a lattice's settled (qpos, rest s, drift)
@@ -548,7 +593,8 @@ def run_point(task, gt=None, save=True, solver=None):
     on_gpu = not method.startswith("mj_")
     others = gpu_others() if on_gpu else 0
     t0 = time.time()
-    row, t, u = ipc_run(n, k, gt) if method == "gs_ipc" else mujoco_run(method, n, k, gt, solver)
+    row, t, u = (ipc_run(n, k, gt, "beta" if method == "gs_ipc_beta" else "uniform") if method.startswith("gs_ipc")
+                 else mujoco_run(method, n, k, gt, solver))
     row = {"method": method, "cells": n, "k": k, "dx": L / n, **row}
     if not row["cut"]:
         row["speed"] = row["sim_s"] / row["wall_s"]
@@ -600,6 +646,7 @@ def solver_check(method, n, k):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gt", action="store_true")
+    ap.add_argument("--modes", action="store_true", help="Genesis's sheet as a linear model: its modes against the GT's")
     ap.add_argument("--count", action="store_true")
     ap.add_argument("--task", type=int, nargs="+", help="task indices, run in turn")
     ap.add_argument("--point", nargs=3, help="METHOD N K")
@@ -616,6 +663,9 @@ def main():
         OUT = Path(args.out)
     if args.gt:
         gt_check()
+        return
+    if args.modes:
+        modes_check()
         return
     if args.count:
         print(len(tasks()))

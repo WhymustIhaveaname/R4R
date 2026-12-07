@@ -53,15 +53,23 @@ NU_GS = 1e-6      # Genesis refuses nu = 0; in libuipc's shell nu only rescales 
 TOL = dict(newton_tolerance=1e-6, newton_semi_implicit_enable=False, linear_system_tolerance=1e-8)
 
 _HOOK = None
+HOOKS = []          # more hooks, each run with the coupler after the objects are added (recipe.genesis_cloth's)
 _CONFIG = {}
 _INIT = False
 
 
 def init():
+    """gs.init on the GPU in float64 and the coupler's hook (_patch).  If Genesis was initialized already (a user's own
+    gs.init), only check that it is float64 on a GPU, and patch."""
     global _INIT
     if not _INIT:
         import genesis as gs
-        gs.init(backend=gs.gpu, precision="64", logging_level="warning")
+        if getattr(gs, "_initialized", False):
+            if gs.np_float is not np.float64 or gs.backend == gs.constants.backend.cpu:
+                raise RuntimeError(f"Genesis is initialized with {gs.np_float.__name__} on {gs.backend}: libuipc's cloth "
+                                   "here wants gs.init(backend=gs.gpu, precision='64')")
+        else:
+            gs.init(backend=gs.gpu, precision="64", logging_level="warning")
         _patch()
         _INIT = True
 
@@ -78,6 +86,8 @@ def _patch():
         add(self)
         if _HOOK is not None:
             _HOOK(self)
+        for hook in list(HOOKS):
+            hook(self)
 
     def scene_config(options, sim_options, dt):
         out = config(options, sim_options, dt)
@@ -106,8 +116,33 @@ def material(D, Y, rho_a, membrane="thin", nu=NU_GS, bending=True):
                 bending_stiffness=(D / 2 if bending else None))
 
 
-def cloth_slots(coupler):
-    """(geometry, rest geometry) of the one cloth entity."""
+def edge_kappa(pts, tris, edge_topo, kappa, edges="uniform"):
+    """kappa for each of libuipc's edges (edge_topo (E, 2), the geometry's edges().topo()), as libuipc reads it: one
+    value an edge, gathered per hinge at the world's init (discrete_shell_bending.cu:279-297).  edges: a scheme of
+    genesis_ipc_linear.hinge_kappa ("uniform", "beta"), or an array of kappa per hinge of genesis_ipc_linear.hinges.
+    An edge on the boundary has no hinge and keeps kappa."""
+    from theory import genesis_ipc_linear as GL
+    H = GL.hinges(tris)
+    per_hinge = (np.asarray(edges, float) if not isinstance(edges, str)
+                 else GL.hinge_kappa(np.asarray(pts, float)[H], kappa, edges))
+    assert per_hinge.shape == (len(H),)
+    of_edge = {(min(a, b), max(a, b)): k for (a, b), k in zip(H[:, 1:3], per_hinge)}
+    return np.array([of_edge.get((min(a, b), max(a, b)), kappa) for a, b in np.asarray(edge_topo).reshape(-1, 2)])
+
+
+def write_edge_kappa(geo, pts, tris, kappa, edges="uniform"):
+    """Write edge_kappa into a libuipc cloth geometry (between the coupler's adding of the objects and the world's
+    init); returns the values written."""
+    import uipc
+    bs = uipc.view(geo.edges().find("bending_stiffness"))
+    values = edge_kappa(pts, tris, geo.edges().topo().view(), kappa, edges)
+    bs[:] = values.reshape(bs.shape)
+    return values
+
+
+def cloth_geometries(coupler, entity=None):
+    """[(geometry, rest geometry)] of the cloth entities, or of the FEM solver's entity number `entity`: one per
+    environment (Genesis builds a copy of every entity for each of scene.build's n_envs), in the order of the envs."""
     from uipc.backend import SceneVisitor
     from genesis.engine.couplers.ipc_coupler.utils import read_ipc_geometry_metadata
     vis = SceneVisitor(coupler._ipc_scene)
@@ -115,18 +150,24 @@ def cloth_slots(coupler):
     out = []
     for slot in vis.geometries():
         meta = read_ipc_geometry_metadata(slot.geometry())
-        if meta is not None and meta[0] == "cloth":
-            out.append((slot.geometry(), rest[slot.id()].geometry()))
-    (pair,) = out
+        if meta is not None and meta[0] == "cloth" and (entity is None or int(meta[2]) == entity):
+            out.append((int(meta[1]), slot.geometry(), rest[slot.id()].geometry()))
+    return [(g, r) for _, g, r in sorted(out, key=lambda x: x[0])]
+
+
+def cloth_slots(coupler, entity=None):
+    """(geometry, rest geometry) of the one cloth entity in a scene of one environment."""
+    (pair,) = cloth_geometries(coupler, entity)
     return pair
 
 
 def build(pts, tris, h, mat, fixed, velocity=None, position=None, gravity=(0.0, 0.0, 0.0), tol=None,
-          integrator="bdf1"):
+          integrator="bdf1", edges="uniform"):
     """A Genesis scene of one FEM.Cloth on the mesh (pts, tris), simulated by libuipc, no contact.
 
     fixed: mask of the vertices libuipc holds; velocity, position: (N, 3) initial state (default:
-    rest, at rest).  Returns (scene, entity, masses), masses libuipc's own (rho * its vertex volume).
+    rest, at rest); edges: the bending stiffness by edge (edge_kappa; "uniform" leaves Genesis's one value).
+    Returns (scene, entity, masses), masses libuipc's own (rho * its vertex volume).
     """
     global _HOOK
     import genesis as gs
@@ -154,6 +195,8 @@ def build(pts, tris, h, mat, fixed, velocity=None, position=None, gravity=(0.0, 
         if position is not None:
             uipc.view(geo.positions())[:] = np.asarray(position, float)[:, :, None]
             assert np.abs(rest.positions().view().reshape(-1, 3) - pts).max() < 1e-12
+        if not (isinstance(edges, str) and edges == "uniform"):
+            info["edge_kappa"] = write_edge_kappa(geo, pts, tris, mat["bending_stiffness"], edges)
         vol = rest.vertices().find(uipc.builtin.volume).view().ravel().copy()
         info["masses"] = mat["rho"] * vol
         info["thickness"] = geo.vertices().find(uipc.builtin.thickness).view().ravel().copy()

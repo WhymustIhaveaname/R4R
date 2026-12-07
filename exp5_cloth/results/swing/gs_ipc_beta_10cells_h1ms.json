@@ -1,0 +1,37 @@
+{
+ "method": "gs_ipc_beta",
+ "cells": 10,
+ "k": 4,
+ "dx": 0.04,
+ "h_s": 0.001,
+ "kappa_ratio": 0.5915551547642898,
+ "edges": "beta",
+ "n_nodes": 60,
+ "precision": "float64 (Genesis)",
+ "stretch": 0.0002789322049025994,
+ "settle": {
+  "last_step_max": 1.5543122344752192e-15,
+  "max_abs_z": 0.0,
+  "sag": 0.00011174769499053955,
+  "sag_pred": 0.00011772000000000002,
+  "last_frame_newton": 1,
+  "last_frame_converged": true
+ },
+ "tolerances": {
+  "newton_tolerance": 1e-06,
+  "newton_semi_implicit_enable": false,
+  "linear_system_tolerance": 1e-08
+ },
+ "wall_s": 7.668980049999959,
+ "sim_s": 3.16,
+ "cut": false,
+ "speed": 0.412049578874575,
+ "error": 0.0729169284231805,
+ "seconds_total": 8.283691167831421,
+ "started_unix": 1796591072.268378,
+ "pid": 2812,
+ "node": "ip-172-31-4-160",
+ "load_1min": 0.99560546875,
+ "gpu": "NVIDIA L40S",
+ "gpu_others": 0
+}

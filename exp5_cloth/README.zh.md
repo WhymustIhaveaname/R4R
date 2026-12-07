@@ -25,7 +25,9 @@
 | MJWarp flex, Euler | 同上 | 同上 | symplectic Euler | $\beta K$, 显式 | 同上 | 同上 | ✓ | ✓ | ✗ |
 | MJWarp flex, edge equality | 每条边一个长度等式约束 (soft, `solref`) | 同上 | backward Euler (线性化) | $\beta K$, 约束自带 `solref` 的阻尼 | 同上 | 同上 | ✓ | ✓ | ✗ |
 | MJWarp flex, `dof="trilinear"` | 算在背景格子 (`cellcount`) 的面上, 不在细网格上: 每个面是一个双线性四边形, corotated 的线性膜. 平的布成了一个扁盒子的皮, 上下两层面 | 相邻两个面在公共边中点的法向之差, 每层各算; 面自己的扭转另算 | 面的刚度 backward Euler (线性化, conjugate gradient), 面与面之间的弯曲显式 | $\beta K$, 只作用在面上; 弯曲没有阻尼 | 每个节点一个 inertia box | 细网格的顶点由节点插值, 再和几何体碰; 和一个平面最多 50 个接触; MJWarp 不支持插值 flex 的 self-collision | ✓ | ✗ | ✗ |
-| Genesis FEM cloth, IPC coupler (libuipc) | StrainLimitingBaraffWitkinShell, 线性三角形 | discrete shell 的铰链能量 | backward Euler (Newton) | 没有参数, 只有 backward Euler 自带的 | 没有 | IPC 的 log barrier, 带摩擦; 刚体按 ABD 进入 | ✓ | ✓ | ✗ |
+| Genesis FEM cloth, IPC coupler (libuipc) | StrainLimitingBaraffWitkinShell, 线性三角形 | discrete shell 的铰链能量, 每条边一个 $\kappa$ (Genesis 只给一个值; 本实验也按边设, 2.5) | backward Euler (Newton) | 没有参数, 只有 backward Euler 自带的 | 没有 | IPC 的 log barrier, 带摩擦; 刚体按 ABD 进入 | ✓ | ✓ | ✗ |
+
+后三列: ✓ 是这个方法跑了这个实验, 重整化后和理论或参考对上; ✗ 是没对上或跑不了. 悬垂各方法都跑了 (MuJoCo 的在 CPU 上), 布条的 counterterm 减小了误差, 但消不掉悬垂自己的网格误差 (2.1 到 2.5); trilinear 的拿起和悬垂跑不了 (2.4).
 
 MJWarp 的四种方法: Pilot 和精度速度在 MJWarp (float32) 上跑, 只有 Euler 和 trilinear 的布条在 MuJoCo (float64) 上跑 (2.2, 2.4); 拿起和悬垂在 CPU 上的 MuJoCo (float64) 上跑, 同一个模型; MJWarp 会合并接触, 在拼接圆台的那组对照中悬垂系数比 CPU 上的 MuJoCo 低约 3% (第 3 节).
 
@@ -45,6 +47,7 @@ MJWarp 的四种方法: Pilot 和精度速度在 MJWarp (float32) 上跑, 只有
 模型是 pilot 里上边夹住的那块布, 只有两个引擎都有的物理: 重力, 质量, 弯曲, 面内拉伸. 没有空气, 没有材料阻尼, 所以每种方法自带的数值阻尼都算进误差.
 GT 是这个模型最准的解: 连续体的布在自重张力下的面外模态 (Ritz), 精确叠加. 起步是敲一下, 摆动和扭转都有. 仿真 3 个摆动周期, 误差是物质点的面外位移和 GT 的相对 L2.
 各方法只重整化, 不拟合: 弯曲刚度取同样 $\Delta x$ 的布条的 counterterm. 例外是沿 40 cm 只有 5, 8, 10 格的网格 ($\Delta x$ = 80, 50, 40 mm): 它们比布条最粗的网格 (25 mm, 10 cm 上 4 格) 还粗, 两个引擎都用 25 mm 布条的 counterterm, 不是这些网格自己的 (`runs/swing.py` 的 `strip_cells`). 都在 NVIDIA L40S (AWS g6e) 上跑, 卡上一次只有一个 run; MuJoCo 的方法用 MJWarp 跑, 布的中心在世界原点 (第 3 节). 步长从 20 ms 到 0.25 ms; Euler 取它稳定上限的 0.9, 0.5, 0.25 倍. MJWarp 的弹性膜, Euler 和 trilinear 用 CG, edge equality 用 Newton (弹性膜和 edge equality 各取快的那个; 另外两种没有约束).
+Genesis 有两条线: $\kappa$ 每条边一样 (Genesis 自己的接口), 和按边设 (对角线是横竖边的一半, 2.5; 虚线). 按边的那条在另一台 g6e (g6e.xlarge, 原来的是 g6e.2xlarge, 同一块 L40S) 上跑; 每条边一样的 63 个点在那台机器上重跑过一遍, wall time 和原来的差 −1.3% 到 +1.0%, 误差差 $2\times10^{-6}$ 以内 (`results/swing_control/`).
 trilinear 是例外: MJWarp 算不对它, 也不能重整化 (2.4), 所以这条线没有重整化, 大多发散.
 
 <p align="center"><img src="results/fig_speed_accuracy.png" alt="精度和速度" width="900"></p>
@@ -55,13 +58,14 @@ L40S 和 RTX PRO 6000 跑得差不多快, 便宜三分之一, 性价比更高, �
 
 - 和真实任务最近的三个场景: 抖动 (布挂在衣架上, 按 Coltraro 的轨迹抖), 擦拭 (手压着布在桌上来回擦; 折成四层的布用一张等效的薄片代替, 没有模拟层间滑移), 夹住一角提起 (NOTES 的 Plan). 在 Genesis 里, $h$ = 5 ms, 四档 $\Delta x$, 每档 $\kappa = D/2$ 和 $\kappa^\star$ 各一组: 抖动的底边 RMS 速度和最细网格的差在 1.4% 以内, 擦拭的拉力和 Coulomb 的差在 0.25% 以内 (两组之间差 0.002%), 角离开桌面时的载荷在 1 cm 网格上变 1.7% (NOTES 2026-11-30 的 findings; 脚本和 run 没有留下). 所以在 Genesis, $h$ = 5 ms 和所测的四档网格下, 若只关心这三个读数, 调弯曲刚度的收益很小. 1.7% 只是角离开桌面时的载荷, 不说明布的形状或夹持的滑移对网格不敏感. MuJoCo 里只有抖动做过这里引用的刚度对照 (CPU, 相等的顶点质量): $D$ 减半或加倍, 运动的变化在混沌本身的散布以下; 但 $h$ 有影响, 底边 RMS 速度在 2 ms 比 0.25 ms 低 11%, 5 ms 低 15%, 是 backward Euler 给摆动的数值阻尼 $\omega h/2$, Genesis 也有 (NOTES).
 - MuJoCo 的四种方法里推荐 `discrete`. Euler 网格一细就慢, edge equality 最慢; trilinear 接触有上限, 拿起和悬垂都做不了, MJWarp 也算不对它.
-- 挂着的布 (没有接触) 上, 误差 6% 以上 MJWarp 的 `discrete` 比 Genesis 便宜 (6% 时 3.2 对 5.6), 5% 时 Genesis 便宜 (11.1 对 13.4); 数是 wall time 除以模拟时间, L40S (NOTES). 有接触的场景 (拿起, 悬垂) 还没比过速度.
+- 挂着的布 (没有接触) 上, 在给定的误差上限内取最便宜的实测点 (wall time 除以模拟时间, L40S, NOTES): 上限 6.5% 时 MJWarp 的 `discrete` 1.7, Genesis 按边设 $\kappa$ 2.8; 6% 时 3.2 对 2.8; 5% 时 13.4 对 2.8; 4.6% 以下只有 Genesis 按边的做得到, 最低 1.75%. 只在这几个上限上比过, 中间的上限不一定 (6.75% 时 Genesis 按边是 1.6, MJWarp 1.7). $\kappa$ 每条边一样时, Genesis 在 6% 时是 5.6, 5% 时 11.1, 最低 4.7%. 有接触的场景 (拿起, 悬垂) 还没比过速度.
 - MJWarp 的 flex 和圆柱的接触有错; 圆台用 16 个长方体拼, 可以绕开 (第 3 节). MJWarp 还会合并 1 mm 以内的接触, 在拼接圆台的那组对照中悬垂系数比 CPU 上的 MuJoCo 低约 3% (第 3 节).
 - 用 MJWarp 时把场景原点放在布附近: float32 多出的阻尼随布离世界原点的距离变大 (第 3 节). 精度和速度的布在原点.
 - Pilot 实验 (布条, 挂着的布) 和拿起实验里, 重整化后的参数都和理论对上. 例外是 MJWarp 弹性膜的阻尼: float32 下多出阻尼, 偏离理论最多 8.6% (2.1, NOTES).
 - MuJoCo 的顶点质量也要重整化, 按面积分配.
-- 质量改对以后, MJWarp 的 `discrete` 和 Genesis 精度一样.
-- 剩下的误差 (约 5%) 来自扭转: 两个引擎的扭转都偏硬, 一个标量的 $D^\star$ (Genesis 里 $\kappa^\star$) 去不掉. Genesis 这边, 外部审查用线性模型 (10×4 cm 的布条一端夹住, $\kappa$ 调到第一弯曲模态对上连续体, 看第一扭转模态) 发现大部分来自网格选型和铰链能量的边权: libuipc 的铰链能量每条边乘 $3L^2/(A_1+A_2)$, 对角线长 $\sqrt2\,\Delta x$; 交替网格上 $w = xy$ 这个扭转位移场只折对角线. 一个标量只能标定一个模态, 定不了横竖边和对角线两组边的权重. 交替对角线网格上, $\kappa$ 对上第一弯曲模态以后, 布条的扭转模态刚度是连续体的 2.3 倍; 对角线的 $\kappa$ 减半并重新标定后 1.35 倍 (NOTES; 两组数都复算过). 剩下的 1.35 倍从哪来待确认, 这些数也还没在引擎里确认. 这些倍数是 libuipc 的线性模型算的, MuJoCo 没算过, 不能套用.
+- 质量改对以后, MJWarp 的 `discrete` 和 Genesis ($\kappa$ 每条边一样时) 精度一样.
+- 扭转偏硬大部分来自网格和铰链的边权, 不是一个标量 $D^\star$ 能修的. libuipc 的铰链能量每条边乘 $3L^2/(A_1+A_2)$; 交替网格上均匀的扭转只折对角线, 而定 $\kappa$ 的布条第一弯曲模态的能量大部分在横竖边上 (对角线占 12.1%, 14.2%, 15.3%, 在 10, 5, 2.5 mm 上; NOTES), 所以扭转没被标定. $\kappa$ 对上这个模态以后, 第一扭转模态的刚度是连续体的 2.3 倍. MuJoCo 的 cotangent bending 在平坦状态附近正好是 libuipc 铰链能量的 1/3, 小斜率时 (布条, 挂着的布) 原因和倍数都一样 (质量按面积分配时两个引擎的布条扭转倍数差 4e-9 以内); 折角大了就不是 1/3 (单个铰链折到 45° 时 0.317, 90° 时 0.270, NOTES), 拿起和悬垂的大折角上不能套用. libuipc 按边读 $\kappa$, 所以 Genesis 里可以按边写 (2.5, 第 4 节的 `genesis_cloth`): 对角线减半以后 1.31 到 1.37 倍 (1 cm 到 2.5 mm), 挂着的布的扭转频率误差从 +1.1% 降到 +0.3% (1 cm 网格), 位置误差最低从 4.7% 降到 1.75%. 要弯曲各向同性, 两类边的权重只能这样取, 这时网格整体像 $\nu = -1/3$ 的板 (平均曲率在网格尺度上松弛变软), 剩下的 1.33 倍去不掉; 近似等边的非结构网格也是 $\nu \approx -1/3$ (NOTES). 不要求各向同性的话, 单独对准布条的第一扭转模态做得到 (5 mm 时对角线取横竖边的 0.3145 倍), 代价是沿 45° 的弯曲只有沿 x 的 0.73 倍. MuJoCo 的 flexcomp 只给一个 $D$, 编译后每条边的弯曲模板 (`flex_bending`) 可以改, 没试.
+- 该设多少: 第 4 节. `recipe.py` 按引擎, 任务, 网格和 $\Delta x$ 给出 $D^\star$ 和 $\kappa^\star$, 超出标定范围就报错; 构造函数把第 3 节必改的设置都设好.
 - 拿起实验在粗网格上要比布条更硬的弯曲刚度, 由同一网格的静力平衡算出.
 - 悬垂实验: 网格要比弯曲长度细.
 
@@ -122,13 +126,15 @@ MuJoCo 4.0.0 把 2D flex 的 `dof="trilinear"` 算在背景格子的面上: 弹�
 
 ### 2.5 Genesis FEM cloth, IPC coupler
 
-**Pilot.** 布条定 $\kappa^\star = (D/2)\,T(h)/S_D(\Delta x)$, $S_D$ 由同一网格的线性模型 (libuipc 的铰链能量, 按面积分配的质量) 算出. Genesis 的 $\kappa = D/2$ 偏硬, 网格变细也不回到 $D/2$. $T(h) \approx 1$, 所以 $\kappa^\star$ 只随 $\Delta x$ 改. 阻尼没有参数, 只有 backward Euler 自带的. 挂着的布的摆动只由重力和布长决定, 没有要重整化的参数.
+**Pilot.** 布条定 $\kappa^\star = (D/2)\,T(h)/S_D(\Delta x)$, $S_D$ 由同一网格的线性模型 (libuipc 的铰链能量, 按面积分配的质量) 算出. Genesis 的 $\kappa = D/2$ 偏硬, 网格变细也不回到 $D/2$. $T(h) \approx 1$, 所以 $\kappa^\star$ 只随 $\Delta x$ 改. 阻尼没有参数, 只有 backward Euler 自带的. 挂着的布的摆动只由重力和布长决定, 没有要重整化的参数. 按边设 $\kappa$ 时 (横竖边 $\kappa$, 对角线 $\kappa/2$; libuipc 逐边读, Genesis 的接口只给一个值, 第 3 节), 同样定横竖边的 $\kappa^\star$, 理论换成按边的线性模型: $\kappa^\star/(D/2)$ 在 20, 10, 5, 2.5 mm 上是 0.594, 0.525, 0.497, 0.483 (各步长的平均; 每条边一样时 0.551, 0.472, 0.438, 0.422), run 和理论差 0.0025% 以内 (`fig_flow_gs_beta`). 线性模型的 Hessian 用 P1 斜率的跳量算, 是精确的; 2026-12-06 以前用二面角的中心差分, 结构网格上差 1.6e-5, 非结构网格上差 6e-4 (NOTES). 布条的第一扭转模态刚度从连续体的 2.25 到 2.30 倍降到 1.31 到 1.37 倍 (线性模型, NOTES).
 
-**拿起.** 同 2.1, 理论换成 libuipc 的能量和刚性桌面. run 和理论对上, 粗网格上 $\kappa^\star$ 同样比布条的大. 网格细到 1.25 mm, 外推到 $\Delta x \to 0$ 和布条的一致: 描得出急弯时, 拿起要的就是布条的刚度.
+**拿起.** 同 2.1, 理论换成 libuipc 的能量和刚性桌面. run 和理论对上, 粗网格上 $\kappa^\star$ 同样比布条的大. 网格细到 1.25 mm, 外推到 $\Delta x \to 0$ 和布条的一致: 描得出急弯时, 拿起要的就是布条的刚度. 按边设 $\kappa$ 时, 粗网格上的 $\kappa^\star$ 和每条边一样时几乎相同 (10 mm 0.714 对 0.713, 5 mm 0.542 对 0.539): 拿起主要是柱面弯曲, 对角线不怎么折. 网格变细, 1.67 和 1.25 mm 上是 0.472 和 0.471 (每条边一样时 0.445 和 0.437), 已经是按边的布条外推到 $\Delta x \to 0$ 的 0.470. run 和同一网格的静力解差 0.94% 以内 (`fig_lift_gs_beta`).
 
-**悬垂.** 同 2.1. 不重整化 ($\kappa = D/2$) 偏高; 重整化以后误差小了很多, 只有 1 cm 网格还明显偏高. 更细的网格太慢.
+**悬垂.** 同 2.1. 不重整化 ($\kappa = D/2$) 偏高; 重整化以后误差小了很多, 只有 1 cm 网格还明显偏高. 更细的网格太慢. 按边设 $\kappa$ 后, 5 mm 网格的平均悬垂系数从 0.366 降到 0.338, 低 7.5% (各 8 次摆放, 标准误差 0.8% 和 0.9%); 绕圆台一圈的褶数从 8 个 (8 次里 7 次, 另一次 7 个) 变成 5 到 8 个 (中位数 7). 这组同时改了边权, 也重新标定了横竖边的 $\kappa$, 所以 7.5% 里多少来自哪一项分不开. 一个可能的解释: 每条边一样时网格沿 45° 弯曲比沿 x 硬 1.6 倍, 布被撑开. 连续体的悬垂系数没有算, 说不清两者哪个更准; 按边的网格各向同性, 但平均曲率偏软 (NOTES). 按边的这组以按边的 5 mm 网格为参考 (图中绿色): 10, 12.5, 15 mm 上 +9.3%, −5.2%, −5.6%, 每条边一样时 +12.1%, −3.3%, −3.8%; 两组在粗网格上剩下的误差差不多.
 
 <p align="center"><img src="results/fig_flow_gs.png" alt="Genesis, pilot" width="32%"> <img src="results/fig_lift_gs.png" alt="Genesis, lift" width="32%"> <img src="results/fig_drape_gs.png" alt="Genesis, drape" width="32%"></p>
+
+<p align="center"><img src="results/fig_flow_gs_beta.png" alt="Genesis, pilot, kappa by edge" width="32%"> <img src="results/fig_lift_gs_beta.png" alt="Genesis, lift, kappa by edge" width="32%"></p>
 
 ## 3. 引擎的坑
 
@@ -146,6 +152,7 @@ MuJoCo 4.0.0 把 2D flex 的 `dof="trilinear"` 算在背景格子的面上: 弹�
 - `dof="trilinear"` 的 2D flex 不是由格子插值的一张布, 而是格子表面的皮 (2.4): 平的布编译不过; 垫起以后是两层; 结果随垫起的高度变; 和任何一个几何体最多 50 个接触; MJWarp 算不对它.
 - Warp 的 graph capture 只记录, 不执行: 录制的那一段不能算作已经走过的步.
 - Genesis 的 `FEM.Cloth` 在 libuipc 里是 StrainLimitingBaraffWitkinShell, 不是 docstring 说的 NeoHookeanShell. `thickness` 是半厚度. 要得到布的面内刚度 $Y$, 得直接在 libuipc 的几何体上设 $\lambda = Y/2$, $\mu = Y/4$.
+- Genesis 的 `FEM.Cloth` 只有一个 `bending_stiffness`, 填进 libuipc 的每条边. 交替网格上这让扭转对弯曲硬 2.3 倍, 沿 45° 的弯曲比沿 x 硬 1.6 倍. libuipc 按边读 $\kappa$ (`discrete_shell_bending.cu`), 在同一个 hook 里把对角线写成横竖边的一半, 弯曲就各向同性了 (`recipe.genesis_cloth`, NOTES).
 - StrainLimitingBaraffWitkinShell 的拉伸能量还有一项立方项, 每个方向 $\eta\,\max(|F_a| - 1, 0)^3$, $\eta$ = 100 是 libuipc 的默认值, Genesis 不暴露. 所以 $Y$ 只是小应变的刚度: 切线刚度是 $Y(1 + 3\eta\varepsilon)$, 应变 1% 时是 $Y$ 的 4 倍. 按 pilot 里那块静止挂布的顶边估算 (应变 $\rho_A g L/Y \approx 5.9\times10^{-4}$), 切线刚度约 1.18 $Y$; 拿起, 悬垂和运动中各处的最大应变没有记录.
 - Genesis 的 Newton 和 PCG 默认容差会多出很大的阻尼, 远超 backward Euler 自带的. 要用 `velocity_tol` 1e-6 m/s 和 PCG 1e-8.
 - Genesis 默认的接触距离 $\hat d$ = 1 cm, 比布还厚, 夹爪夹不住布. 要设成 1 mm.
@@ -153,14 +160,79 @@ MuJoCo 4.0.0 把 2D flex 的 `dof="trilinear"` 算在背景格子的面上: 弹�
 - 布按实际高度放在桌上, 就在 barrier 里面, 第一步就被弹飞. 要从 barrier 外开始.
 - libuipc 在 CUDA MPS 下, 一个进程出错, 同一张卡上的所有进程一起死. 不开 MPS.
 
-## 4. 代码
+## 4. 怎么用
+
+`recipe.py` 把本实验的结论做成能直接调用的函数: 弯曲刚度按引擎, 任务, 网格和 $\Delta x$ 查; 构造函数把第 3 节必改的设置都设好. 标定只用了本实验的布 ($D$ = 5 µN·m, $Y$ = 1000 N/m, $\nu$ = 0) 和 `theory/meshes.py` 的网格. 在实验跑过的网格上, 函数返回 run 实际用的值 (从 run 自己的记录或运行表来); 只在值随 $\Delta x$ 平滑变化的任务上在网格之间插值; 别的 $\Delta x$, 没跑过的网格, 方法, 质量分配, 边权组合, 都报 `OutOfRange`, 不返回端点的值. `python recipe.py check` 把每个已有 run 记录的值和函数给的比一遍: 挂着的布 265 个 run, 悬垂 304 个, 拿起 28 个网格, 逐位相同 (`results/checks/recipe.json`).
+
+**弯曲刚度.** `bending(engine, task, dx, mesh="alternating", ...)` 返回要给的刚度和布本身的比: MuJoCo 和 MJWarp 是 $D^\star/D$ (把 flex 的弯曲刚度设成 $D$ 乘它), Genesis 是 $\kappa^\star/(D/2)$ (把 libuipc 的 $\kappa$ 设成 $D/2$ 乘它). 下表是交替网格上的值 (`python recipe.py table` 生成, 未舍入的值取三位), "-" 是没标定过.
+
+| 引擎 | 任务 | 设置 | 20 mm | 15 mm | 12.5 mm | 10 mm | 5 mm | 2.5 mm | 1.25 mm |
+|---|---|---|---|---|---|---|---|---|---|
+| MuJoCo, MJWarp: $D^\star/D$ | 布条 | 质量按面积分配 (`mujoco_cloth` 的) | 1.654 | 1.530 | 1.472 | 1.416 | 1.314 | 1.266 | - |
+|  | 布条 | 相等的质量 (flexcomp 的) | 1.941 | 1.739 | 1.643 | 1.551 | 1.379 | 1.298 | - |
+|  | 挂着的布 | 质量按面积分配, 弹性膜或 Euler | 1.654 | - | 1.522 | 1.416 | 1.314 | - | - |
+|  | 挂着的布 | 质量按面积分配, edge equality | 1.654 | - | 1.522 | 1.416 | - | - | - |
+|  | 拿起 | 相等的质量, 弹性膜 | - | - | - | 2.433 | 1.709 | 1.406 | - |
+|  | 拿起 | 相等的质量, Euler | - | - | - | 2.433 | 1.709 | - | - |
+|  | 拿起 | 相等的质量, edge equality | - | - | - | 2.543 | 1.795 | 1.473 | - |
+|  | 悬垂 | 质量按面积分配, 6 到 15 mm | - | 1.550 | 1.522 | 1.416 | - | - | - |
+| Genesis: $\kappa^\star/(D/2)$ | 布条 | 按边 (`genesis_cloth` 的) | 0.593 | 0.558 | 0.541 | 0.525 | 0.496 | 0.483 | - |
+|  | 布条 | 每条边一样 (Genesis 自己的接口) | 0.551 | 0.510 | 0.491 | 0.472 | 0.438 | 0.422 | - |
+|  | 挂着的布 | 按边 | 0.594 | - | 0.578 | 0.525 | 0.496 | - | - |
+|  | 挂着的布 | 每条边一样 | 0.551 | - | 0.507 | 0.472 | 0.438 | - | - |
+|  | 拿起 | 按边 | - | - | - | 0.714 | 0.542 | 0.477 | 0.471 |
+|  | 拿起 | 每条边一样 | - | - | - | 0.713 | 0.539 | 0.462 | 0.437 |
+|  | 悬垂 | 按边, 5 到 15 mm | - | 0.558 | 0.541 | 0.526 | 0.496 | - | - |
+|  | 悬垂 | 每条边一样, 5 到 15 mm | - | 0.510 | 0.491 | 0.472 | 0.438 | - | - |
+
+- 布条: 布条第一弯曲模态的 counterterm, 取格子是方的那些布条 (10 cm 上 5 到 40 格, 20 到 2.5 mm; 布条的 run 都在这上面), 之间单调三次插值. 只是空间部分: run 拟合出的 $D^\star$ 是它乘 $T(h)$; Genesis 没有阻尼参数, 20 ms 以内 $T - 1 < 7\times10^{-4}$; MuJoCo 带 pilot 的阻尼 ($\zeta$ = 0.05) 时 10 ms 是 $9.8\times10^{-4}$, 20 ms 是 $1.9\times10^{-3}$ (`theory/strip_theory.py` 的 `T`, 2.1). run 和它 (乘上 $T$) 的差: Genesis 四种网格和边权在 0.0025% 以内; MuJoCo 的 `discrete` 在 0.05% 以内, 只算通过拟合判据的点 (残差小于 $10^{-4}$, `plots/plot_mjw.py`; 2.5 mm 上 10 ms 和 5 ms 两点差 0.26% 和 0.24%, 被判据排除), edge equality 0.004%, Euler $10^{-6}$ 以内. 格子不方的布条值不一样, 而且随格数跳 (12.5 mm 时按边的 8 格布条是 0.578, 方格插值是 0.541; `results/genesis_ipc/strip_cells.json`).
+- 挂着的布: 精度和速度那块布 (40 cm 长, $\Delta x$ = 40 cm 除以格数) 的 run 用的值, 即 `swing.strip_cells` 格的布条的值 (有的格子不方); 只在跑过的那几档网格上有, edge equality 只到 10 mm (6.25 mm 和 5 mm 上 MJWarp 的 Newton 报 shared memory 错误, 没跑成). 今天的线性模型和这些记录差 1.5e-5 以内 (Genesis; Hessian 改成精确的以后) 和 2e-11 (MuJoCo).
+- 拿起: 每档网格上 run 拟合出的 $\kappa^\star$ ($D^\star$), 之间单调三次插值. 和同一网格的静力解差: MuJoCo 0.03% 以内, Genesis 0.94% 以内. MuJoCo 的只标定了相等的顶点质量.
+- 悬垂: run 用的值 (`run_genesis.py` 的表, `mj_drape.renormalized`), 之间用同样的规则 (Genesis: 方格布条的理论拟合成 $\Delta x$ 的二次式; MuJoCo: `strip_S`, 整数格布条的表线性插值), 四位小数. 重整化不消除悬垂自己的网格误差: 网格比弯曲长度 (这块布 1.4 cm) 粗时, 褶法随网格变 (2.1 到 2.5).
+- Genesis 的 `edges="beta"` (默认) 是 `genesis_cloth` 按边写的 $\kappa$: 交替网格上横竖边 $\kappa$, 对角线 $\kappa/2$, 返回的是横竖边的. `edges="uniform"` 是 Genesis 自己的单个 $\kappa$. Genesis 的布条在 `grid` 和非结构网格上也标定了 (每条边一样).
+- MuJoCo 的 `stretch`: `membrane`, `euler`, `edge`. `dof="trilinear"` 报错: 它的 $D^\star$ 随两层的间隙变, MJWarp 也算不对它 (2.4).
+
+**Genesis.**
+
+```python
+import genesis as gs
+import recipe as R
+
+R.genesis_init()                       # gs.init(GPU, float64); 有 CUDA MPS 就报错
+scene = gs.Scene(sim_options=gs.options.SimOptions(dt=1e-3, gravity=(0, 0, -9.81)),
+                 coupler_options=gs.options.IPCCouplerOptions(**R.genesis_ipc_options()))
+pts[:, 2] += R.genesis_start(5e-4)     # 桌面在 z = 0: 布从 barrier 外开始
+cloth = R.genesis_cloth(scene, pts, tris, D=5e-6, Y=1000, rho_a=0.2, half_thickness=5e-4,
+                        task="lift", dx=5e-3, fixed=held)
+scene.build()                          # n_envs 也行: 每个环境的布都写上
+```
+
+`genesis_ipc_options` 设 `velocity_tol` 1e-6 m/s, PCG 1e-8, 关掉 semi-implicit, $\hat d$ = 1 mm, $\epsilon_v$ = 0.1 mm/s, 开摩擦. `genesis_cloth` 在 libuipc 的几何体上直接写 $\lambda = Y/2$, $\mu = Y/4$, 按边的 $\kappa^\star$, 固定的顶点, 初始位置和速度 (Genesis 不传这些); `thickness` 给半厚度, 关掉自碰撞. 用它和真实的半厚度建布条, 频率和 pilot 原来的写法 ($r$ = 0.5 m) 差 1.1e-9; 拿起用它重跑, 抬起的面积和旧 run 差 2e-12, 同一块卡上两次之间也差 4e-13 (`results/checks/recipe_regression.json`).
+
+**MuJoCo, MJWarp.**
+
+```python
+m = R.mujoco_cloth(pts, tris, D=5e-6 * R.bending("mujoco", "strip", 1e-2), Y=1000, rho_a=0.2,
+                   h=1e-3, pins=held_ids)                  # discrete, 弹性膜, CG, 质量按面积分配
+d = R.mujoco_data(m, qpos)                                 # mj_setConst 之后再写 qpos
+e = R.mjwarp(m, d)                                         # GPU; e.steps(k), e.qpos()
+```
+
+- `mujoco_cloth` 默认 `discrete` 加弹性膜, `solver="CG"` (MJWarp 默认的 Newton 在细网格上报 shared memory 错误), 编译后把顶点质量改成按面积分配并调 `mj_setConst`. `stretch="euler"` 时检查步长在稳定上限以内, 不许带材料阻尼. `iterations` 可调 (默认 100 次, 用完只打警告).
+- 没有重力也没有接触, 又只动一点点时 (pilot 的布条, 末端 10 µm), 给 `scale=1e4`: 它把 $\rho_A$, $D$, $Y$ 同乘一个数, 运动不变. 不乘的话 `discrete` 的 effective-metric solve 把太小的弹性力当成零 (`mjMINVAL`), 1 cm, 1 ms 的布条第一模态读出 1.431 rad/s, 乘了是 2.030, 连续体也是 2.030 (`results/checks/recipe.json`).
+- `stretch="edge"` 要给 `edge_tau`, `R.edge_tau(task, dx, h)` 有各 run 用的: 布条 20 ms (MuJoCo 的默认); 挂着的布用让布在自重下伸长和弹性膜一样的那个时间常数, 但不小于 $2h$, 这是 `swing.py` 自己的选择; 拿起 20 ms 乘 $\Delta x$/8 cm (10 mm 时 2.5 ms, run 的步长 2 ms); 悬垂每 mm 0.21 ms, 不小于 $2h$ (10 mm, 1 ms 时 2.1 ms). MuJoCo 照给的时间常数算: $h$ = 2 ms 时约束行的刚度在 1 到 4 ms 之间随 $1/\tau^2$ 变 (2.5 ms 时 177285, 4 ms 时 69252), 不会自己抬到 $2h$.
+- `lattice=` (`dof="trilinear"`) 报错: 它的质量, $D^\star$ 和 `iterations` 要用 `swing.py` 里专门的那套.
+- `mujoco_data` 设关节阻尼, 在 `mj_setConst` 之后写回位置. `mjwarp` 的 `dedup_tolerance` 是 MJWarp 合并接触的距离: 默认 1 mm, 在长方体拼的圆台那组对照里悬垂系数比 MuJoCo 低 3%; 设成 0 时那组对照在 2.5 cm 网格上和 MuJoCo 逐位一样, 1 cm 上还差约 1% (第 3 节). 布离原点超过 1 m 或场景里有圆柱时警告.
+
+## 5. 代码
 
 脚本直接运行, 如 `python plots/plot_mjw.py`; 参数见各文件开头. 数据和图在 `results/`, 文献在 `papers/`.
 
+- `recipe.py`: 第 4 节的函数, 给使用者调用.
 - `theory/`: 理论和参考解, 不跑引擎.
   - `common.py`, `meshes.py`: 布的参数, 三种网格, 读一个阻尼模态的频率和阻尼.
   - `plate_ritz.py`, `strip_theory.py`, `linear.py`, `bend_form.py`: 布条. 连续体的模态; MuJoCo 网格自己的模态给出 $S(\Delta x)$ (等质量或按面积分配质量), backward Euler 或 symplectic Euler 给出 $T(h)$; trilinear 的格子自己的模态给出它的 $D^\star$ 和步长上限; MuJoCo 弯曲能量的二次型; 一个 flex 的最高频率 (Euler 的稳定上限).
-  - `genesis_ipc_linear.py`, `genesis_pbd_theory.py`: Genesis 的 FEM cloth 和 PBD cloth, 在平铺状态附近线性化.
+  - `genesis_ipc_linear.py`, `genesis_pbd_theory.py`: Genesis 的 FEM cloth 和 PBD cloth, 在平铺状态附近线性化; 前者也算按边的 $\kappa$: 能量的二次型 (强加的和网格松弛后的), 布条的扭转 (`edges`). `bend_form.py twist` 算 MuJoCo 的同样的量.
   - `rag.py`: 拿起和悬垂共用的布, 夹爪和圆台; 抬起的面积和悬垂系数怎么读; heavy elastica.
   - `genesis_ipc_statics.py`, `mujoco_statics.py`, `mujoco_rows.py`: 拿起在同一网格上的静力解, Genesis 的和 MuJoCo 的; MuJoCo 软约束静止时的力.
 - `engines/`: 两个引擎里的模型.
@@ -170,15 +242,15 @@ MuJoCo 4.0.0 把 2D flex 的 `dof="trilinear"` 算在背景格子的面上: 弹�
   - `genesis_static.py`: Genesis 里的拿起和悬垂, 直接运行就出一个 run; `--video` 留下每一步的位置.
 - `runs/`: 跑引擎, 结果写进 `results/`.
   - `run_flow.py`, `peirce.py`, `mjw_strip.py`, `mjw_hang.py`: Pilot 在 MuJoCo 里. 布条和挂着的布 (CPU); Peirce 悬臂; 四种 MuJoCo 方法的布条 (MJWarp 或 MuJoCo), $\tau^\star$ 和 inertiabox$^\star$ (MJWarp).
-  - `genesis_ipc_strip.py`, `genesis_ipc_hang.py`, `genesis_ipc_checks.py`: Pilot 在 Genesis 的 FEM cloth 里, 和它的设置的检查.
+  - `genesis_ipc_strip.py`, `genesis_ipc_hang.py`, `genesis_ipc_checks.py`: Pilot 在 Genesis 的 FEM cloth 里 (`--edges beta`: 按边的 $\kappa$), 和它的设置的检查 (`edges`: libuipc 按边读 $\kappa$).
   - `genesis_pbd_strip.py`, `genesis_pbd_hang.py`: Pilot 在 Genesis 的 PBD cloth 里 (第 1 节说为什么不用它).
-  - `mjw_lift.py`, `run_genesis.py`: 拿起在 MuJoCo 里 (CPU 或 MJWarp; 弹性膜, edge equality, Euler); Genesis 的拿起和悬垂, 一次跑完 (`compare` 同上).
+  - `mjw_lift.py`, `run_genesis.py`: 拿起在 MuJoCo 里 (CPU 或 MJWarp; 弹性膜, edge equality, Euler); Genesis 的拿起和悬垂, 一次跑完 (`compare` 同上; `lift_beta`, `compare_beta`: 按边的 $\kappa$).
   - `mj_drape.py`: 悬垂在 MuJoCo (float64) 里 (弹性膜, edge equality, Euler); `compare` 跑每个网格重整化和不重整化的两组摆放.
   - `lattice_checks.py`: 第 2.2, 2.4 和第 3 节里关于 Euler 和 trilinear 的各条说法的检查, 结果在 `results/checks/`.
-  - `swing.py`: 精度和速度.
+  - `swing.py`: 精度和速度; `--modes`: Genesis 的挂着的布当线性模型, 它的模态和 GT 的比.
   - `video_pilot.py`, `video_mj.py`: 视频用的 run. Pilot (两个引擎); 拿起和悬垂 (MuJoCo).
 - `plots/`: 图和表.
-  - `plot_genesis.py`: `fig_flow_gs`, `fig_lift_gs`.
+  - `plot_genesis.py`: `fig_flow_gs`, `fig_lift_gs`, 按边的 `fig_flow_gs_beta`, `fig_lift_gs_beta`.
   - `plot_mjw.py`: `fig_flow_mjw_*`, `fig_lift_mjw_*`.
   - `plot_drape.py`: `fig_drape_gs`, `fig_drape_mj_*`.
   - `plot_speed_accuracy.py`: `fig_speed_accuracy`.

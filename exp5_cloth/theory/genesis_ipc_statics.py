@@ -10,15 +10,15 @@ from theory import meshes
 from theory.rag import JAW, Z_LIFT, discrete_elastica, elastica
 
 
-def mesh_statics(n, k, Z=Z_LIFT, length=None, eta=100.0):
+def mesh_statics(n, k, Z=Z_LIFT, length=None, eta=100.0, edges="uniform"):
     """The lift in equilibrium on the n x n alternating mesh itself, as libuipc poses it: its hinge energy
     kappa 3 L0^2 theta^2 / (A1 + A2) on every interior edge; its membrane, per triangle of rest area A0,
     A0 [K_s (s_a^2 + eta max(s_a, 0)^3) + the same in b + K_g (F_a . F_b)^2], s_a = |F_a| - 1, F_a and F_b the
     deformation gradient along x and y, K_s = Y/2, K_g = Y/4 (strain_limiting_baraff_witkin_shell_2d.h); the masses
     lumped by area; a rigid frictionless table.  The solution repeats every two rows, so the unknowns are two
     vertices a column (x and z each); a patch's energy less that of a patch two rows shorter is one period's.
-    length: the free rag kept beyond the jaws, all of it by default.  Started from the column chain (discrete_elastica),
-    hanging.  Returns the area under the lifted rag per width, and how the solve went."""
+    length: the free rag kept beyond the jaws, all of it by default.  edges: kappa by edge (genesis_ipc_linear.hinge_kappa:
+    "uniform", or "beta", kappa / 2 on the diagonals).  Started from the column chain (discrete_elastica), hanging.  Returns the area under the lifted rag per width, and how the solve went."""
     import torch
     from scipy.optimize import minimize
     from theory import genesis_ipc_linear as GL
@@ -42,7 +42,8 @@ def mesh_statics(n, k, Z=Z_LIFT, length=None, eta=100.0):
         t2 = pts[tris][:, :, :2]
         Dm = np.stack([t2[:, 1] - t2[:, 0], t2[:, 2] - t2[:, 0]], 2)          # (T, 2, 2), columns the rest edges
         patches.append(dict(sign=sign, rest=T(pts), free=torch.tensor(i > jc), col=torch.tensor(np.clip(i - jc - 1, 0, None)),
-                            par=torch.tensor(j % 2), hg=torch.tensor(hg), w=T(kappa * 3 * L0**2 / (A1 + A2)),
+                            par=torch.tensor(j % 2), hg=torch.tensor(hg),
+                            w=T(GL.hinge_kappa(q, kappa, edges) * 3 * L0**2 / (A1 + A2)),
                             tris=torch.tensor(tris), DmI=T(np.linalg.inv(Dm)), A0=T(0.5 * np.abs(np.linalg.det(Dm))),
                             m=T(GL.vertex_masses(pts, tris, C.RAG_RHO_A)),
                             lifted=torch.tensor(tris[np.all(i[tris] >= jc, axis=1)])))
@@ -99,11 +100,12 @@ def mesh_statics(n, k, Z=Z_LIFT, length=None, eta=100.0):
     return area(u), dict(nit=int(res.nit), message=str(res.message), ripple=float((u[:, 0, 1] - u[:, 1, 1]).abs().max()))
 
 
-def kappa_statics(n, Z=Z_LIFT, k0=None):
-    """kappa / (D/2) at which mesh_statics lifts the continuum's area: secant steps in ln kappa against ln area."""
+def kappa_statics(n, Z=Z_LIFT, k0=None, edges="uniform"):
+    """kappa / (D/2) at which mesh_statics lifts the continuum's area: secant steps in ln kappa against ln area.  With
+    edges "beta", kappa is the axis edges' (the diagonals have half)."""
     target = elastica(Z=Z)[1]
     k = kappa_chain(n, Z) if k0 is None else k0
-    return secant(lambda k: mesh_statics(n, k, Z)[0], target, k)
+    return secant(lambda k: mesh_statics(n, k, Z, edges=edges)[0], target, k)
 
 
 def secant(area, target, k, slope=0.5, tol=2e-4, steps=8):

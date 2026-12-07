@@ -1,0 +1,72 @@
+{
+ "note": "The regression of 2026-12-06 (commits 8a9a193 and 52b817c): the runs the recipe's constructors replaced, read again with them. Read on the workstation: Genesis on its RTX 5080 (CUDA_VISIBLE_DEVICES=0), MuJoCo 4.0.0 on its CPU. The readings were printed and are copied here with the calls that made them.",
+ "genesis_lift": {
+  "call": "engines/genesis_static.lift(30, 0.7078, 0.0): the 1 cm lift at kappa = 0.7078 (D/2), frictionless table",
+  "stored": {
+   "file": "results/static_gs/lift_n30_k0.7078_mu0.json",
+   "lifted": 0.0008646454764873626,
+   "Z": 0.10024686710094284
+  },
+  "recipe_genesis_cloth": [
+   {
+    "lifted": 0.0008646454764856892,
+    "Z": 0.10024686710094279
+   },
+   {
+    "lifted": 0.0008646454764860334,
+    "Z": 0.10024686710094247
+   }
+  ],
+  "relative": {
+   "recipe_vs_stored": [
+    -1.9355e-12,
+    -1.5373e-12
+   ],
+   "recipe_run_vs_run": 3.981e-13
+  }
+ },
+ "genesis_strip": {
+  "call": "the pilot's strip, alternating, 10 cells (1 cm), h = 1 ms, kappa by edge (beta), started in the cantilever's mode (10 um tip): recipe.genesis_cloth with the physical half thickness and lambda = Y/2, mu = Y/4 written, against runs/genesis_ipc_strip.run (genesis_ipc_cloth.build, r = 0.5 m)",
+  "omega_over_continuum": {
+   "recipe_genesis_cloth": 1.379810870168158,
+   "genesis_ipc_strip_run": 1.3798108717224633
+  },
+  "speed_over_real_time": {
+   "recipe_genesis_cloth": 0.4683732943963078,
+   "genesis_ipc_strip_run": 0.4673726144934332
+  },
+  "relative": -1.126462589873256e-09
+ },
+ "mujoco_drape": {
+  "call": "python runs/mj_drape.py run --stretch membrane --n 20 --k 1 --seed 1 (mj_drape.build's masses by recipe.lump_masses)",
+  "stored": {
+   "file": "results/drape_mj/membrane_n20_k1_s1.json",
+   "drape": 0.409927302620335,
+   "rim_drop": 0.10430152284322886,
+   "edge_strain": 0.0019820153189236134
+  },
+  "recipe": {
+   "drape": 0.409927302620335,
+   "rim_drop": 0.10430152284322886,
+   "edge_strain": 0.0019820153189236134
+  },
+  "same": true
+ },
+ "mujoco_hanging_sheet": {
+  "call": "python runs/swing.py --point mj_euler_lumped 20 1 (MuJoCo float64 on the CPU, Euler at half its limit, lumped masses by recipe.lump_masses), and the same with the code before (git archive of the previous HEAD)",
+  "error": {
+   "recipe": 0.060443028047627974,
+   "previous_code_same_machine": 0.060443028047627974,
+   "stored_other_machine": {
+    "file": "results/swing/check_precision_euler_lumped_20cells_1.json",
+    "error_mj": 0.06044291742473571
+   }
+  },
+  "stretch": {
+   "recipe": 0.0002941274208938721,
+   "previous_code_same_machine": 0.0002941274208938721,
+   "stored_other_machine": 0.00029412741997429095
+  },
+  "same_on_one_machine": true
+ }
+}

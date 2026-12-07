@@ -7,6 +7,10 @@ There is no damping parameter: D* is fitted to omega_1, and zeta is the scheme's
 
   python runs/genesis_ipc_strip.py check            # a few points against the linear prediction
   python runs/genesis_ipc_strip.py flow [kind ...]  # the (h, dx) grid, JSON in results/genesis_ipc/
+  python runs/genesis_ipc_strip.py flow alternating --edges beta   # kappa by edge (the diagonals half the axis
+                                                    # edges'), results/genesis_ipc/strip_alternating_beta.json
+  python runs/genesis_ipc_strip.py cells            # the linear model's kappa*/(D/2) = 1/S_D on every whole number of
+                                                    # cells, 4 to 40: results/genesis_ipc/strip_cells.json (recipe.py)
 """
 
 import json
@@ -33,7 +37,7 @@ MEMBRANE = "exact"
 
 
 def run(kind, n, h, D_ratio=1.0, mode=0, amp=U_TIP, membrane=MEMBRANE, tol=None, n_periods=strip.N_PERIODS,
-        return_series=False):
+        return_series=False, edges="uniform"):
     pts, tris, dx = strip.mesh(kind, n)
     w0 = strip.omega_continuum(mode)
     fixed = pts[:, 0] <= 1e-12
@@ -42,7 +46,7 @@ def run(kind, n, h, D_ratio=1.0, mode=0, amp=U_TIP, membrane=MEMBRANE, tol=None,
     vel = np.zeros_like(pts)
     vel[:, 2] = amp * w0 * shape
     mat = G.material(C.D0 * D_ratio, C.Y0, C.RHO_A, membrane=membrane)
-    scene, ent, masses = G.build(pts, tris, h, mat, fixed, velocity=vel, tol=tol)
+    scene, ent, masses = G.build(pts, tris, h, mat, fixed, velocity=vel, tol=tol, edges=edges)
     try:
         wts = masses * shape / np.sum(masses * shape * shape)
         n_steps = int(round(n_periods * 2 * np.pi / w0 / h))
@@ -51,7 +55,7 @@ def run(kind, n, h, D_ratio=1.0, mode=0, amp=U_TIP, membrane=MEMBRANE, tol=None,
     finally:
         G.release(scene)
     out = dict(kind=kind, n=n, dx=dx, h=h, D_ratio=D_ratio, mode=mode + 1, amp=amp, membrane=membrane,
-               speed=speed, n_vertices=len(pts))
+               speed=speed, n_vertices=len(pts), edges=edges)
     if q is None:
         out.update(omega=np.nan, zeta=np.nan, skipped=True)
         print(f"skipped: {speed:.4f}x real time", flush=True)
@@ -63,11 +67,11 @@ def run(kind, n, h, D_ratio=1.0, mode=0, amp=U_TIP, membrane=MEMBRANE, tol=None,
     return out
 
 
-def predicted(kind, n, h, mode=0, D_ratio=1.0):
+def predicted(kind, n, h, mode=0, D_ratio=1.0, edges="uniform"):
     """omega and zeta from the linear modes of libuipc's discrete strip and backward Euler."""
     pts, tris, dx = strip.mesh(kind, n)
     free = pts[:, 0] > 1e-12
-    ws, V = GL.modes(pts, tris, free, C.D0 * D_ratio / 2, C.RHO_A, k=6)
+    ws, V = GL.modes(pts, tris, free, C.D0 * D_ratio / 2, C.RHO_A, k=6, edges=edges)
     # the mesh's mode closest in shape to the cantilever's
     shape = strip.phi(pts[:, 0], mode)
     shape[~free] = 0
@@ -111,12 +115,13 @@ def check():
               f" rest/amp {r['rest_over_amp']:.2e}, speed {r['speed']:.3f}x, {time.time() - t0:.1f} s", flush=True)
 
 
-def flow(kind, path=None):
+def flow(kind, path=None, edges="uniform"):
     """The (h, dx) grid of one mesh: per point the rollout at D0 (its omega and the spatial
     frequency omega_s backward Euler maps onto it), the fit of D* to omega_1, and mode 2 at D*.
-    Written to results/genesis_ipc/strip_<kind>.json after every point; done points are kept."""
+    Written to results/genesis_ipc/strip_<kind>.json (strip_<kind>_beta.json with kappa by edge) after every
+    point; done points are kept.  With edges "beta", D* is the axis edges' (D*/2 their kappa), the diagonals half."""
     OUT.mkdir(parents=True, exist_ok=True)
-    path = OUT / f"strip_{kind}.json" if path is None else path
+    path = OUT / (f"strip_{kind}.json" if edges == "uniform" else f"strip_{kind}_{edges}.json") if path is None else path
     res = json.loads(path.read_text()) if path.exists() else {}
     w0 = [strip.omega_continuum(i) for i in range(2)]
     for dx in DXS:
@@ -126,11 +131,11 @@ def flow(kind, path=None):
             if key in res:
                 continue
             t0 = time.time()
-            runs = fit_point(kind, n, h)
+            runs = fit_point(kind, n, h, edges=edges)
             r0, rf = runs[0], runs[-1]
-            p1 = predicted(kind, n, h, 0)
-            p2 = predicted(kind, n, h, 1)
-            pt = dict(kind=kind, dx=dx, n=n, h=h, membrane=MEMBRANE, amp=U_TIP, tol=G.TOL, speed=r0["speed"],
+            p1 = predicted(kind, n, h, 0, edges=edges)
+            p2 = predicted(kind, n, h, 1, edges=edges)
+            pt = dict(kind=kind, dx=dx, n=n, h=h, membrane=MEMBRANE, amp=U_TIP, tol=G.TOL, speed=r0["speed"], edges=edges,
                       skipped=bool(r0.get("skipped", False)), mode1_D0=r0, fit_runs=runs[1:],
                       linear_mode1=p1, linear_mode2=p2)
             if not pt["skipped"]:
@@ -140,7 +145,7 @@ def flow(kind, path=None):
                           D_star=rf["D_ratio"], omega_fit_ratio=rf["omega_ratio"], zeta_star=rf["zeta"],
                           D_star_pred=T / (p1["omega_s"] / w0[0]) ** 2,
                           zeta_star_pred=G.be_map(h, G.be_inverse(h, w0[0]))[1])
-                r2 = run(kind, n, h, D_ratio=rf["D_ratio"], mode=1)
+                r2 = run(kind, n, h, D_ratio=rf["D_ratio"], mode=1, edges=edges)
                 pt["mode2_Dstar"] = r2
                 w2s = p2["omega_s"] * np.sqrt(rf["D_ratio"])
                 pt["mode2_pred"] = dict(zip(("omega", "zeta"), G.be_map(h, w2s)))
@@ -160,10 +165,36 @@ def flow(kind, path=None):
     return res
 
 
+CELLS = range(4, 41)       # cells on the strip's 10 cm: 25 to 2.5 mm, ny = round(4 cm / dx) across (strip.mesh)
+
+
+def cells():
+    """kappa*/(D/2) = 1 / S_D of the linear model (predicted: the mesh's mode nearest the cantilever's) on the strip
+    of every whole number of cells in CELLS, for each mesh and, on the alternating one, kappa by edge; the value the
+    runs of a given number of cells use (swing.py's hanging sheet takes the strip of swing.strip_cells cells).  Into
+    results/genesis_ipc/strip_cells.json: {key: [[cells, dx, kappa*/(D/2)], ...]}."""
+    w0 = strip.omega_continuum(0)
+    out = {}
+    for key, kind, edges in (("alternating", "alternating", "uniform"), ("alternating_beta", "alternating", "beta"),
+                             ("grid", "grid", "uniform"), ("unstructured", "unstructured", "uniform")):
+        out[key] = [[n, strip.L / n, float((w0 / predicted(kind, n, 1e-3, edges=edges)["omega_s"]) ** 2)] for n in CELLS]
+        print(key, [round(r[2], 4) for r in out[key]], flush=True)
+    (OUT / "strip_cells.json").write_text(json.dumps(out, indent=1))
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
+    if cmd == "cells":
+        cells()
+        sys.exit()
     if cmd == "check":
         check()
     elif cmd == "flow":
-        for kind in sys.argv[2:] or ["grid"]:
-            flow(kind)
+        args = sys.argv[2:]
+        edges = "uniform"
+        if "--edges" in args:
+            i = args.index("--edges")
+            edges = args[i + 1]
+            del args[i:i + 2]
+        for kind in args or ["grid"]:
+            flow(kind, edges=edges)

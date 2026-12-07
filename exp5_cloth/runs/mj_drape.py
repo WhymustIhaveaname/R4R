@@ -1,7 +1,7 @@
 """The drape in MuJoCo 4.0.0 (float64), flex with `discrete`: the 30 x 30 cm rag on a 21 cm disc, at rest.  The
 stretch in two ways: the elastic membrane ("membrane", elastic2d="both") or edge equalities ("edge",
-elastic2d="bend"; their solref time constant goes with dx, the pilot's counterterm, but not under 2 h, which
-`discrete` allows).  "euler": the elastic membrane under the integrator Euler, at EULER_FRACTION of its stability
+elastic2d="bend"; their solref time constant goes with dx, the pilot's counterterm, but not under 2 h, this
+script's floor: MuJoCo takes the time constant as given).  "euler": the elastic membrane under the integrator Euler, at EULER_FRACTION of its stability
 limit 2 / w_max.  MJWarp cannot run it: its flex makes false contacts on a cylinder (`mjwarp` below).
 
 The disc has no friction and the rag's centre vertex is held on it.  The rag starts flat on the disc, every vertex
@@ -20,7 +20,6 @@ flexcomp's equal ones, under which a boundary vertex carries twice its share and
 """
 
 import argparse
-import functools
 import json
 import sys
 import time
@@ -31,6 +30,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))          # exp5_cloth, for its packages
 
+import recipe  # noqa: E402
+from recipe import strip_S  # noqa: E402,F401  (the strip's counterterm with lumped masses, moved to recipe.py)
 from theory import common as C  # noqa: E402
 from theory import meshes  # noqa: E402
 from engines import mjcloth  # noqa: E402
@@ -81,14 +82,8 @@ def build(stretch, n, k, seed=None, masses="lumped"):
     _, dof = mjcloth.vertex_dofs(m, len(pts))
     free = dof[:, 0] >= 0
     body = m.flex_vertbodyid[m.flex_vertadr[0]:m.flex_vertadr[0] + m.flex_vertnum[0]]
-    if masses == "lumped":
-        flat = np.c_[pts[:, :2], np.zeros(len(pts))]
-        p = flat[tris]
-        area = 0.5 * np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1)
-        mv = np.zeros(len(pts))
-        np.add.at(mv, tris.ravel(), np.repeat(C.RAG_RHO_A * area / 3, 3))
-        m.body_mass[body[free]] = mv[free]
-        mujoco.mj_setConst(m, mujoco.MjData(m))           # what MuJoCo derives from the masses
+    if masses == "lumped":                                # by the flat rag's areas (recipe.lump_masses)
+        recipe.lump_masses(m, np.c_[pts[:, :2], np.zeros(len(pts))], tris, C.RAG_RHO_A, ~free)
     m.dof_damping[dof[free].ravel()] = RATE * np.repeat(m.body_mass[body[free]], 3)
     half = C.RAG_SIDE / 2 - 1e-9
     rim = np.flatnonzero((np.abs(pts[:, 0]) > half) | (np.abs(pts[:, 1]) > half))
@@ -164,25 +159,6 @@ def mjwarp(n=12):
           f"degrees of vertical, depth {-1e3 * d.contact.dist.min():.3f} mm at most")
     print(f"MJWarp: {count} contacts, {(nz < 0.5).sum()} of them horizontal, depth {-dist[nz < 0.5].max():.2f} to "
           f"{-dist[nz < 0.5].min():.2f} mm")
-
-
-@functools.lru_cache(None)
-def _strip_table():
-    """The pilot's counterterm with the drape's masses, lumped by area: D*/D = strip_theory.S with lumped masses."""
-    from theory import strip_theory
-    ns = range(34, 3, -1)
-    return np.array([100.0 / n for n in ns]), np.array([strip_theory.S("alternating", n, 1, True)[0] for n in ns])
-
-
-def strip_S(dx_mm):
-    """The pilot's counterterm with lumped masses at any dx, interpolated between the meshes with a whole number of cells on the strip's 10 cm
-    (34 to 4 cells: 100/34 = 2.941... to 25 mm, both ends included).  Outside that range it raises: np.interp would return the end's
-    value."""
-    dx, S = _strip_table()
-    if not dx[0] <= dx_mm <= dx[-1]:
-        raise ValueError(f"dx = {float(dx_mm)!r} mm is outside the strip's table, 100/34 = {float(dx[0])!r} to "
-                         f"{float(dx[-1])!r} mm")
-    return float(np.interp(dx_mm, dx, S))
 
 
 def renormalized(n):
